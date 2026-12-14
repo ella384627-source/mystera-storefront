@@ -1,0 +1,32 @@
+*{box-sizing:border-box}body{margin:0}body.lock{overflow:hidden}
+:root{--ease:cubic-bezier(.45,0,.18,1)}
+.my-page{animation:arrive .62s var(--ease)}
+@keyframes arrive{from{opacity:0}to{opacity:1}}
+.my-panel,.my-bag{display:flex!important;visibility:hidden;opacity:0;transition:opacity .42s var(--ease),visibility .42s,transform .48s var(--ease);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.my-bag{transform:translateX(8%);height:100dvh}
+.my-panel.open,.my-bag.open{visibility:visible;opacity:1;transform:none}
+.my-header{pointer-events:none}.my-header a{pointer-events:auto;color:inherit!important}
+.my-header.light{color:white;text-shadow:0 1px 4px #333}
+.my-header.active .my-menu,.my-link:hover,.my-header a:hover{text-decoration:underline;text-underline-offset:3px}
+.my-header.active .my-cart{visibility:hidden}
+.my-photo,.my-frame,.my-add,.my-size,.my-buy{transition:opacity .5s var(--ease),background .35s,color .35s}
+.my-look:hover img,.my-card:hover img,.my-small:hover img,.my-frame:hover{opacity:.75}
+.my-size.selected,.my-size:hover{color:white;background:#222}
+.my-swatches a.selected{outline:1px solid #555;outline-offset:2px}
+.my-add:hover,.my-buy:hover{background:black}
+.my-gallery{scroll-snap-type:x mandatory;scrollbar-width:none}.my-gallery>*{scroll-snap-align:start}
+.my-related{scrollbar-width:thin}
+.my-items article{display:flex;gap:15px;margin:0 0 18px;font-size:10px}
+.my-items img{width:33%;border:1px solid #111;align-self:flex-start}
+.my-page button,.my-page input{font:inherit;color:inherit;background:transparent;border:1px solid;padding:4px 12px;text-transform:inherit;border-radius:0}
+.my-page input{width:min(22vw,400px);text-transform:none;margin-right:5px}
+.my-page button{cursor:pointer}.my-items button{padding:4px;border:0;margin-top:15px}
+.my-notice{position:fixed;bottom:0;left:0;right:0;padding:20px 3vw 20px 10vw;z-index:30;background:#3336;color:white;backdrop-filter:blur(9px);font-size:14px;text-transform:none;animation:arrive .5s var(--ease)}
+.my-notice button{margin:8px 8px 0 0;text-transform:uppercase;font-size:11px}
+.my-notice button:last-child{background:white;color:#111}
+.my-info-dialog{font:12px Arial;width:min(90vw,420px);border:1px solid;padding:28px}
+.my-info-dialog::backdrop{backdrop-filter:blur(10px);background:#fff6}
+.my-header a,.my-link,.my-size,.my-add,.my-buy{cursor:pointer}
+@media(max-width:767px){.my-page input{width:55vw}.my-signup{margin-top:12px;width:100%}.my-notice{padding:18px}.my-add,.my-options{width:100%}.my-size{width:23%;padding:10px 0}.my-add{padding:12px}.my-panel{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.my-label{pointer-events:none;text-shadow:0 1px 4px #222}.my-enter{height:100svh}.my-cover{height:100%}.my-enter:hover{color:white}.my-header.light .my-cart{visibility:hidden}
