@@ -20,7 +20,83 @@ if(preview){
 const smooth=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
 let cart=[],size='',color='',active=null
 try{cart=JSON.parse(localStorage.getItem('mystera-bag')||'[]')}catch{}
-const money=n=>'$'+(n/100).toFixed(2)+' USD'
+let currency='USD',rate=1
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency}).format(n*rate/100)+' '+currency
+const usd=node=>Math.round(Number(node.textContent.replace(/[^0-9.]/g,''))*100)
+function currencies(){
+ const prices=[...all('cost'),...all('price')]
+ prices.forEach(node=>node.dataset.cents=usd(node))
+ const row=all('row').at(-1)
+ if(!row)return
+ const picker=document.createElement('select')
+ picker.className='my-currency'
+ picker.setAttribute('aria-label','Display currency')
+ const choices={USD:'United States',EUR:'Euro',GBP:'United Kingdom',CAD:'Canada',AUD:'Australia',JPY:'Japan',CHF:'Switzerland',NZD:'New Zealand',MXN:'Mexico',KRW:'South Korea',CNY:'China',INR:'India',HKD:'Hong Kong',SGD:'Singapore',AED:'United Arab Emirates',SEK:'Sweden',DKK:'Denmark',NOK:'Norway',BRL:'Brazil',ZAR:'South Africa'}
+ for(const [code,name] of Object.entries(choices))picker.add(new Option(name+' ('+code+' '+new Intl.NumberFormat('en',{style:'currency',currency:code,currencyDisplay:'narrowSymbol'}).formatToParts(1).find(p=>p.type==='currency').value+')',code))
+ for(const node of row.childNodes)if(node.nodeType===3)node.textContent=node.textContent.replace(/United States\s*\(USD \$\)/i,'')
+ row.append(picker)
+ let attempt=0
+ async function change(code){
+  const id=++attempt
+  let next=1
+  if(code!=='USD'){
+   try{
+    const key='my-rate-'+code
+    let quote=JSON.parse(sessionStorage.getItem(key)||'null')
+    if(!quote||Date.now()-quote.time>21600000){
+     const response=await fetch('https://api.frankfurter.dev/v2/rates?base=USD&quotes='+code,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7500)})
+     if(!response.ok)throw Error()
+     const data=(await response.json()).find(q=>q.quote===code&&q.base==='USD')
+     if(!(data?.rate>0))throw Error()
+     quote={time:Date.now(),rate:data.rate}
+     sessionStorage.setItem(key,JSON.stringify(quote))
+    }
+    next=quote.rate
+   }catch{
+    if(id!==attempt)return
+    picker.value=currency
+    message('Exchange rates unavailable. Prices remain in '+currency+'.')
+    return
+   }
+  }
+  if(id!==attempt)return
+  currency=code;rate=next;picker.value=code
+  prices.forEach(node=>node.textContent=money(Number(node.dataset.cents)))
+  render()
+  try{sessionStorage.setItem('my-session-code',code);if(localStorage.getItem('mystera-choice')==='accept')localStorage.setItem('my-currency',code)}catch{}
+ }
+ picker.onchange=()=>change(picker.value)
+ try{const code=sessionStorage.getItem('my-session-code')||localStorage.getItem('my-currency');if(Object.hasOwn(choices,code))change(code)}catch{}
+}
+
+// Temporary colour masks for the supplied catalogue photography only.
+// Replace with variant photography by adding data-variant-src on the swatch.
+const silhouettes=[
+'M565 610L625 580C630 831 930 819 920 577L975 606Q949 728 1007 835Q1008 900 985 1014L983 1069L975 1120L986 1180L1001 1210L1011 1252L1022 1287L1050 1405Q775 1483 474 1424L499 1313L518 1252L545 1200L548 1128L560 1048L542 912L542 845Q582 753 565 610Z',
+'M706 278L932 270L930 340Q1046 395 1054 495L1129 829L1099 910L1019 862L1035 790L984 782L912 826L945 854L1002 869L996 975L912 1064L645 1045L597 1058L603 931L541 969L530 932L576 818L601 440L631 373L711 330Z',
+'M582 931L598 412L707 345Q716 661 808 707Q908 638 928 343L1032 407L1050 930L973 935L969 870L852 1040L772 1040L668 870L663 935Z',
+'M594 883L872 729L1004 771L1000 955L967 1143L968 1390L1004 1912L940 1949L816 1940L825 1695L797 1362L811 1080L727 1238L741 1650L746 1934L588 1919L563 1621L530 1293Z',
+'M574 489L617 368L713 320Q813 363 897 318L1011 380L1037 493L959 523L945 795L663 786L650 518Z',
+'M624 844Q823 877 984 844L1011 1080L972 1428L1018 1909L872 1931L846 1647L816 1181L782 1648L743 1920L604 1913L646 1422L609 1100Z',
+'M674 518Q756 492 812 529Q868 495 952 515L937 711L952 828L848 1041L773 1041L662 826Z M813 546Q723 628 814 889Q902 644 813 546Z',
+'M550 1110L586 495L615 379L761 317L761 279L912 278L914 333L1035 390L1065 495L1100 1111L1017 1112L988 762L997 938L653 929L664 750L638 1111Z'
+]
+const tones=['Cream','Ivory','Cream','Butter','Butter','Black','Black','Black']
+function wrapPhoto(img,i){
+ const wrap=document.createElement('div')
+ wrap.className='my-tone'
+ img.replaceWith(wrap);wrap.append(img)
+ const overlay=img.cloneNode()
+ overlay.removeAttribute('id');overlay.alt='';overlay.className='my-layer'
+ const path=silhouettes[i]
+ if(!path)return wrap
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1638 2048" preserveAspectRatio="none"><path fill-rule="evenodd" d="'+path+'"/></svg>'
+ overlay.style.maskImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'
+ overlay.style.filter=i>=5?'invert(1) grayscale(1) sepia(.23) brightness(.88)':'grayscale(1) contrast(1.45) brightness(.56) contrast(3.1)'
+ if(i<5)overlay.style.filter='grayscale(1) brightness(.47) contrast(2.3)'
+ wrap.append(overlay)
+ return wrap
+}
 function render(){
  const items=one('items')
  items.textContent=cart.length?'':'Your cart is empty'
@@ -30,10 +106,11 @@ function render(){
   copy.style.whiteSpace='pre-line'
   copy.textContent=[item.name,money(item.price),item.color+' / '+item.size,''].join('\n')
   remove.textContent='Remove'
-  remove.onclick=()=>{cart.splice(i,1);render()}
+  remove.onclick=e=>{e.stopPropagation();cart.splice(i,1);render()}
   copy.append(remove);row.append(photo,copy);items.append(row)
+  if(item.simulated&&silhouettes[item.look])wrapPhoto(photo,item.look).classList.add('alternate')
  })
- one('cart').textContent='Cart ('+cart.length+')'
+ one('cart').textContent=active===bag&&matchMedia('(max-width:767px)').matches?'Close ×':'Cart ('+cart.length+')'
  one('total').textContent='Total '+money(cart.reduce((n,item)=>n+item.price,0))
  try{localStorage.setItem('mystera-bag',JSON.stringify(cart))}catch{}
 }
@@ -47,10 +124,13 @@ function show(el){
  for(const node of [panel,bag])node.classList.toggle('open',node===active)
  document.body.classList.toggle('lock',!!active)
  header.classList.toggle('active',active===panel)
+ one('cart').setAttribute('aria-expanded',String(active===bag))
+ one('menu').setAttribute('aria-expanded',String(active===panel))
+ one('cart').textContent=active===bag&&matchMedia('(max-width:767px)').matches?'Close ×':'Cart ('+cart.length+')'
  tint()
 }
 addEventListener('scroll',tint,{passive:true});tint()
-addEventListener('keydown',e=>{if(e.key==='Escape')show(null)})
+addEventListener('keydown',e=>{if(e.key==='Escape'&&active)show(null)})
 function message(msg){
  const dlg=document.createElement('dialog'),close=document.createElement('button')
  dlg.className='my-info-dialog'
@@ -75,11 +155,40 @@ if(card){
   const desc=['','Draped high neck • Mini length','Deep V neckline • Long sleeves','Foldover waist • Straight leg','Crew neck • Fitted cut','Low waist • Flared leg','Strapless • Keyhole front','High collar • Zip front']
   all('note')[1].textContent=desc[index]
   all('note').slice(2).forEach(n=>n.remove())
-  one('swatches').style.display='none'
+  
   one('note').textContent='Colour • '+['','Ivory','Cream','Butter','Butter','Black','Black','Black'][index]
  }
  color=one('note').textContent.split('•').pop().trim()
- one('cream').classList.add('selected')
+ const controls=[one('cream'),one('black')]
+ const original=tones[index],alt=original==='Black'?'Cream':'Black'
+ const views=Array.from(document.querySelectorAll('.my-detail img')).map(img=>{
+   const originalSrc=img.src
+   const frame=wrapPhoto(img,index)
+   if(img.classList.contains('my-zoom'))frame.classList.add('magnified')
+   return {img,originalSrc,frame}
+ })
+ controls.forEach((link,i)=>{
+  const shade=i?alt:original
+  link.textContent=shade;link.title=shade;link.setAttribute('role','button')
+  link.setAttribute('aria-label',shade)
+  if(index)link.style.backgroundColor=({Butter:'#f2e6b6',Black:'#292929',Cream:'#cbbfb1',Ivory:'#ebe5dc'})[shade]
+  link.onclick=e=>{
+   if(e){e.preventDefault();e.stopPropagation()}
+   color=shade
+   controls.forEach(n=>{n.classList.toggle('selected',n===link);n.setAttribute('aria-pressed',String(n===link))})
+   one('note').textContent='Colour: '+color
+   if(!index)all('note')[1].textContent='Tonal '+color+' tank top'
+   const src=link.dataset.variantSrc
+   const simulated=!!i&&!src
+   one('front').dataset.simulated=String(simulated)
+   views.forEach(({img,originalSrc,frame})=>{
+    if(img.src!==(src||originalSrc)){img.removeAttribute('srcset');img.src=src||originalSrc}
+    frame.classList.toggle('alternate',simulated)
+   })
+  }
+  link.onkeydown=e=>{if(e.key===' '){e.preventDefault();link.click()}}
+ })
+ controls[0].onclick()
  card.remove()
 }
 function jump(key){
@@ -91,26 +200,99 @@ function notice(){
  if(one('notice'))return
  const bar=document.createElement('section')
  bar.className='my-notice'
- bar.innerHTML='<strong>Notice</strong><p>We use browser storage to remember your cart and privacy preferences. Optional analytics are off in this preview.</p><button>Learn and customize</button><button>Reject</button><button>Accept</button>'
+ bar.setAttribute('aria-label','Cookie preferences')
+ bar.innerHTML=`<div class="my-notice-title">Notice<button aria-label="Close without accepting" data-choice="reject">×</button></div>
+ <p>We use cookies and browser storage to keep your cart and remember your privacy choices. With your permission, we can also remember your preferred currency across visits.</p>
+ <p>You can change your choice at any time using Cookie preferences in the footer. No advertising or analytics cookies are active.</p>
+ <p>Choose “Accept” to save your preference, or “Reject” to continue with essential storage only.</p>
+ <div class="my-extra" hidden><label><input type="checkbox"> Remember my currency on this device</label></div>
+ <div class="my-actions"><button data-choice="customize">Learn and customize</button><button data-choice="reject">Reject</button><button data-choice="accept">Accept</button></div>`
+ const box=bar.querySelector('input')
+ try{box.checked=localStorage.getItem('mystera-choice')==='accept'}catch{}
  bar.onclick=e=>{
- if(e.target.tagName!=='BUTTON')return
- if(e.target===bar.querySelector('button'))return message('Cart storage keeps your selections on this device. No marketing or analytics tools are connected. Revisit Cookie preferences in the footer to change your choice.')
- try{localStorage.setItem('mystera-choice',e.target.textContent)}catch{}
- bar.remove()
+  let choice=e.target.dataset.choice
+  if(!choice)return
+  if(choice==='customize'){
+   bar.querySelector('.my-extra').hidden=false
+   e.target.textContent='Save preferences';e.target.dataset.choice='save';return
+  }
+  if(choice==='save')choice=box.checked?'accept':'reject'
+  try{
+   localStorage.setItem('mystera-choice',choice)
+   if(choice==='reject')localStorage.removeItem('my-currency')
+   else localStorage.setItem('my-currency',currency)
+  }catch{}
+  bar.remove()
  }
  one('page').append(bar)
 }
-try{if(one('index')&&!localStorage.getItem('mystera-choice')){
- const observe=new IntersectionObserver(entries=>{if(entries[0].isIntersecting){observe.disconnect();if(!localStorage.getItem('mystera-choice'))notice()}},{threshold:.15})
- observe.observe(one('index'))
-}}catch{}
-one('signup').innerHTML='<form><input aria-label="Email address" type="email" required placeholder="email@example.com"><button>Submit</button></form>'
-one('signup').onsubmit=e=>{e.preventDefault();message('Newsletter signup is not connected yet. Your email was not saved.')}
+try{if(!localStorage.getItem('mystera-choice'))notice()}catch{notice()}
+currencies()
+if(one('thumbs')){
+ const thumbs=Array.from(one('thumbs').querySelectorAll('a'))
+ const photos=Array.from(one('gallery').children)
+ function focusPhoto(){
+  const horizontal=matchMedia('(max-width:767px)').matches
+  const distances=photos.map(photo=>{
+   const r=photo.getBoundingClientRect()
+   return Math.abs(horizontal?r.left+r.width/2-innerWidth/2:r.top+r.height/2-innerHeight/2)
+  })
+  const index=distances.indexOf(Math.min(...distances))
+  thumbs.forEach((a,i)=>a.classList.toggle('focused',i===index))
+ }
+ one('gallery').addEventListener('scroll',focusPhoto,{passive:true})
+ for(const event of ['scroll','resize','load'])addEventListener(event,focusPhoto,{passive:true})
+ focusPhoto()
+}
+const archive=one('archive')
+if(archive){
+ const photos=Array.from(archive.querySelectorAll('img'))
+ archive.addEventListener('wheel',e=>{
+  if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||e.ctrlKey)return
+  if(e.deltaY<0?archive.scrollLeft>0:archive.scrollLeft+archive.clientWidth<archive.scrollWidth-1){e.preventDefault();archive.scrollLeft+=e.deltaY}
+ },{passive:false})
+ function openPhoto(start){
+  const dialog=document.createElement('dialog')
+  dialog.className='my-viewer'
+  dialog.setAttribute('aria-label','Collection gallery')
+  dialog.innerHTML='<div class="my-strip"></div><button aria-label="Close gallery">Close</button><button aria-label="Previous photo">‹</button><button aria-label="Next photo">›</button><output></output>'
+  const strip=dialog.firstChild
+  photos.forEach(photo=>{
+   const slide=new Image()
+   slide.alt=photo.alt;slide.src=photo.src;slide.draggable=false;strip.append(slide)
+  })
+  const [close,prev,next]=dialog.querySelectorAll('button')
+  let current=start
+  function update(){
+   current=Math.round(strip.scrollLeft/strip.clientWidth)
+   dialog.lastChild.textContent=(current+1)+' / '+photos.length
+   prev.disabled=current===0;next.disabled=current===photos.length-1
+  }
+  function go(i,behavior=smooth){strip.scrollTo({left:i*strip.clientWidth,behavior})}
+  close.onclick=()=>dialog.close()
+  prev.onclick=()=>go(current-1);next.onclick=()=>go(current+1)
+  dialog.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(current+(e.key==='ArrowLeft'?-1:1))}}
+  strip.onscroll=update
+  let origin
+  strip.onpointerdown=e=>{if(e.pointerType==='mouse')origin=e.clientX}
+  strip.onpointerup=e=>{if(origin!=null&&Math.abs(e.clientX-origin)>35)go(current+Math.sign(origin-e.clientX));origin=null}
+  const resize=()=>go(current,'instant')
+  addEventListener('resize',resize)
+  dialog.onclose=()=>{removeEventListener('resize',resize);dialog.remove();document.body.classList.remove('lock');photos[start].focus({preventScroll:true})}
+  document.body.append(dialog);document.body.classList.add('lock')
+  dialog.showModal();resize();update()
+ }
+ photos.forEach((photo,i)=>{
+  photo.tabIndex=0;photo.setAttribute('role','button')
+  photo.onclick=()=>openPhoto(i)
+  photo.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();openPhoto(i)}}
+ })
+}
 document.addEventListener('click',e=>{
  const a=e.target.closest('a'),url=a?.getAttribute('href')||''
- if(active===bag&&!bag.contains(e.target)&&a!==one('cart')){show(null);e.preventDefault();return}
+ if(active===bag&&!bag.contains(e.target)&&a!==one('cart')&&a!==one('menu')){e.preventDefault();return}
  if(!a){if(active===panel)show(null);return}
- if(url.includes('#collections')&&one('collections')){e.preventDefault();show(null);jump('collections');return}
+ 
  if(!url.startsWith('#')){
  if(active)show(null)
  if(!preview&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&a.origin===location.origin&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -130,16 +312,11 @@ document.addEventListener('click',e=>{
  size=a.textContent;all('size').forEach(n=>n.classList.toggle('selected',n===a))
  one('add').textContent='Add to cart';return
  }
- if(['cream','black'].includes(key)){
- color=a.textContent;one('note').textContent='Colour • '+color
- for(const n of [one('cream'),one('black')])n.classList.toggle('selected',n===a)
- return
- }
  if(key==='add'){
  if(!size){a.textContent='Select a size';return}
- const price=Math.round(parseFloat(one('price').textContent.replace(/[^0-9.]/g,''))*100)
+ const price=Number(one('price').dataset.cents)
  if(!Number.isFinite(price))return message('Price unavailable')
- cart.push({name:one('title').textContent,price,size,color,src:one('front').src})
+ cart.push({name:one('title').textContent,price,size,color,look:index,simulated:one('front').dataset.simulated==='true',src:one('front').src})
  render();show(bag);return
  }
  message(({shipping:'Shipping rates and delivery times will be available before launch.',contact:'Customer service details will be available before launch.',information:'MYSTERA — Collection 01. Preview only.',checkout:cart.length?'Preview only. Checkout is not connected. No order has been placed.':'Your cart is empty.'})[key]||'Coming soon')
