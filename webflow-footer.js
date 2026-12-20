@@ -72,7 +72,7 @@ function currencies(){
 // Temporary colour masks for the supplied catalogue photography only.
 // Replace with variant photography by adding data-variant-src on the swatch.
 const silhouettes=[
-'M565 610L625 580C630 831 930 819 920 577L975 606Q949 728 1007 835Q1008 900 985 1014L983 1069L975 1120L986 1180L1001 1210L1011 1252L1022 1287L1050 1405Q775 1483 474 1424L499 1313L518 1252L545 1200L548 1128L560 1048L542 912L542 845Q582 753 565 610Z',
+'M565 610L625 580C623 808 934 794 920 577L975 606Q949 728 1007 835Q1008 900 985 1014L983 1069L975 1120L986 1180L1001 1210L1011 1252L1022 1287L1050 1405Q775 1483 474 1424L499 1313L518 1252L545 1200L548 1128L560 1048L542 912L542 845Q582 753 565 610Z',
 'M706 278L932 270L930 340Q1046 395 1054 495L1129 829L1099 910L1019 862L1035 790L984 782L912 826L945 854L1002 869L996 975L912 1064L645 1045L597 1058L603 931L541 969L530 932L576 818L601 440L631 373L711 330Z',
 'M582 931L598 412L707 345Q716 661 808 707Q908 638 928 343L1032 407L1050 930L973 935L969 870L852 1040L772 1040L668 870L663 935Z',
 'M594 883L872 729L1004 771L1000 955L967 1143L968 1390L1004 1912L940 1949L816 1940L825 1695L797 1362L811 1080L727 1238L741 1650L746 1934L588 1919L563 1621L530 1293Z',
@@ -97,6 +97,19 @@ function wrapPhoto(img,i){
  wrap.append(overlay)
  return wrap
 }
+function fitTotals(){
+ const note=one('checkout-note'),total=one('total')
+ if(!note||!total)return
+ total.style.fontSize=''
+ note.style.fontSize=''
+ let size=parseFloat(getComputedStyle(total).fontSize)
+ while(note.scrollWidth>note.clientWidth+1&&size>8){
+  size-=.5
+  total.style.fontSize=size+'px'
+  note.style.fontSize=Math.max(8,size-.8)+'px'
+ }
+}
+addEventListener('resize',fitTotals)
 function render(){
  const items=one('items')
  items.textContent=cart.length?'':'Your cart is empty'
@@ -110,23 +123,27 @@ function render(){
   copy.append(remove);row.append(photo,copy);items.append(row)
   if(item.simulated&&silhouettes[item.look])wrapPhoto(photo,item.look).classList.add('alternate')
  })
- one('cart').textContent=active===bag&&matchMedia('(max-width:767px)').matches?'Close ×':'Cart ('+cart.length+')'
+ one('cart').textContent='Cart ('+cart.length+')'
  one('total').textContent='Total '+money(cart.reduce((n,item)=>n+item.price,0))
+ fitTotals()
  try{localStorage.setItem('mystera-bag',JSON.stringify(cart))}catch{}
 }
 render()
 function tint(){
- const media=Array.from(document.querySelectorAll('.my-enter,.my-film,.my-collections'))
+ const media=all('enter')
  header.classList.toggle('light',!active&&media.some(el=>{let r=el.getBoundingClientRect();return r.top<=25&&r.bottom>25}))
 }
 function show(el){
+ if(el===bag)fitTotals()
  active=active===el?null:el
  for(const node of [panel,bag])node.classList.toggle('open',node===active)
- document.body.classList.toggle('lock',!!active)
+ document.body.classList.toggle('lock',active===panel||active===bag&&innerWidth<=767)
+ document.body.classList.toggle('shopping',active===bag)
  header.classList.toggle('active',active===panel)
  one('cart').setAttribute('aria-expanded',String(active===bag))
+ one('cart').title=active===bag?'Close cart':'Open cart'
  one('menu').setAttribute('aria-expanded',String(active===panel))
- one('cart').textContent=active===bag&&matchMedia('(max-width:767px)').matches?'Close ×':'Cart ('+cart.length+')'
+ one('cart').textContent='Cart ('+cart.length+')'
  tint()
 }
 addEventListener('scroll',tint,{passive:true});tint()
@@ -139,14 +156,46 @@ function message(msg){
  close.onclick=()=>dlg.close();dlg.onclose=()=>dlg.remove()
  dlg.append(close);document.body.append(dlg);dlg.showModal()
 }
-const categories=[null,[0,4],[3,5],[7],[],[2,6],[6]]
-const chosen=categories[params.get('category')]
-if(one('grid')&&chosen){
- all('card').forEach((el,i)=>{if(!chosen.includes(i))el.remove()})
- if(!chosen.length){one('grid').style.cssText='display:grid;place-items:center';one('grid').innerHTML='<a class="my-link" href="/shop">Accessories coming soon — Shop all</a>'}
+const categories=[null,[0,1,4],[3,5],[7],[],[2,6],[6]]
+const routes={'#shipping':'/shipping-returns','#contact':'/contact','#information':'/about'}
+document.querySelectorAll('a[href^="#"]').forEach(a=>{if(routes[a.hash])a.href=routes[a.hash]})
+document.querySelectorAll('.my-row a[href="#preferences"]').forEach(a=>a.remove())
+const grid=one('grid')
+if(grid){
+ const cards=all('card'),tool=one('tools')||grid.parentNode.insertBefore(Object.assign(document.createElement('div'),{className:'my-tools',innerHTML:'<a href="#filter">Filter</a>'}),grid),toggle=tool.firstElementChild
+ const labels=['All','Tops','Bottoms','Sweatshirts','Accessories','Bodysuits','Swim']
+ const options=document.createElement('div')
+ options.className='my-filter';options.hidden=true
+ options.innerHTML='<div>'+labels.map((s,i)=>'<button data-cat="'+i+'">'+s+'</button>').join('')+'</div><label>Colour <select><option value="">All colours</option>'+[...new Set(tones)].sort().map(t=>'<option>'+t+'</option>').join('')+'</select></label><label>Sort <select><option>Original</option><option>Colour A–Z</option><option>Colour Z–A</option></select></label><button class="reset">Reset</button>'
+ tool.append(options)
+ const [shade,sort]=options.querySelectorAll('select'),empty=document.createElement('div')
+ empty.className='my-empty';empty.textContent='No matching pieces. Try another colour or category.';tool.append(empty)
+ let cat=Number(params.get('category'))||0
+ function apply(){
+  let count=0
+  const tone=i=>cards[i].dataset.color||tones[i]||''
+  cards.map((_,i)=>i).sort((a,b)=>sort.selectedIndex?(sort.selectedIndex===1?1:-1)*tone(a).localeCompare(tone(b)):a-b).forEach(i=>{
+   const item=cards[i],ok=(!categories[cat]||categories[cat].includes(i))&&(!shade.value||shade.value===tone(i))
+   item.hidden=!ok;if(ok)count++
+   grid.append(item)
+  })
+  options.querySelectorAll('[data-cat]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.cat===cat)))
+  empty.hidden=!!count
+  toggle.textContent='Filter'+(cat||shade.value||sort.selectedIndex?' ('+count+')':'')
+ }
+ options.onclick=e=>{
+  if(e.target.dataset.cat!=null)cat=Number(e.target.dataset.cat)
+  else if(e.target.matches('.reset')){cat=0;shade.selectedIndex=sort.selectedIndex=0;sessionStorage.removeItem('my-category')}
+  else return
+  apply()
+ }
+ options.onchange=apply
+ toggle.setAttribute('aria-expanded','false')
+ toggle.onclick=e=>{e.stopPropagation();e.preventDefault();options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden))}
+ apply()
 }
 const index=Number(params.get('look'))||0,card=all('small')[index]
-if(card){
+if(card&&one('detail')){
  if(index){
   const photo=card.querySelector('img')
   document.querySelectorAll('.my-detail img').forEach(img=>{img.removeAttribute('srcset');img.src=photo.src;img.alt=photo.alt})
@@ -191,6 +240,67 @@ if(card){
  controls[0].onclick()
  card.remove()
 }
+
+// Native image siblings are additional angles. Single-image samples get a detail view.
+for(const tile of [...all('card'),...all('small')]){
+ const imgs=[...tile.querySelectorAll('img')]
+ if(!imgs.length)continue
+ const track=document.createElement('div'),meta=tile.querySelector('.my-meta')
+ track.className='my-angles';tile.prepend(track)
+ if(imgs.length===1){
+  const detail=imgs[0].cloneNode()
+  detail.removeAttribute('id');detail.alt='';detail.classList.add('my-closeup')
+  imgs.push(detail)
+ }
+ imgs.forEach((img,i)=>{
+  const slide=document.createElement('div')
+  img.draggable=false;img.decoding='async';if(i)img.loading='lazy'
+  slide.append(img);track.append(slide)
+ })
+ meta.style.setProperty('--portion',100/imgs.length+'%')
+ track.onscroll=()=>meta.style.setProperty('--shift',100*track.scrollLeft/(track.clientWidth||1)+'%')
+ const step=dir=>track.scrollBy({left:dir*track.clientWidth,behavior:smooth})
+ tile.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}}
+ let start,offset,moved=false
+ track.onpointerdown=e=>{
+  moved=false
+  if(e.pointerType!=='mouse'||e.button!==0)return
+  start=e.clientX;offset=track.scrollLeft
+  track.setPointerCapture(e.pointerId)
+ }
+ track.onpointermove=e=>{
+  if(start==null)return
+  if(Math.abs(start-e.clientX)>5)moved=true
+  if(moved){track.style.scrollSnapType='none';track.scrollLeft=offset+start-e.clientX}
+ }
+ track.onlostpointercapture=e=>{
+  if(start==null)return
+  const delta=offset-track.scrollLeft;start=null
+  track.style.scrollSnapType=''
+  if(moved)track.scrollTo({left:offset-(Math.abs(delta)>25?Math.sign(delta)*track.clientWidth:0),behavior:smooth})
+ }
+ tile.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();e.stopImmediatePropagation();moved=false}},true)
+}
+if(one('detail')){
+ const gallery=one('gallery'),frame=document.createElement('div')
+ frame.className='my-stage';gallery.replaceWith(frame);frame.append(gallery)
+ for(const dir of [-1,1]){
+  const arrow=document.createElement('button')
+  arrow.className='my-arrow';arrow.textContent=dir<0?'‹':'›'
+  arrow.setAttribute('aria-label',dir<0?'Previous product image':'Next product image')
+  arrow.onclick=()=>{
+   const w=gallery.clientWidth,n=gallery.children.length
+   gallery.scrollTo({left:((Math.round(gallery.scrollLeft/w)+dir+n)%n)*w,behavior:smooth})
+  }
+  frame.append(arrow)
+ }
+ for(const dest of [one('info'),bag]){
+  const pair=document.createElement('div')
+  pair.className='my-pair'
+  pair.append(one('options').cloneNode(true),one('add').cloneNode(true))
+  dest.append(pair)
+ }
+}
 function jump(key){
  const node=one(key==='detail'?'crop':key)
  if(node)node.scrollIntoView({behavior:smooth,inline:'start'})
@@ -201,12 +311,7 @@ function notice(){
  const bar=document.createElement('section')
  bar.className='my-notice'
  bar.setAttribute('aria-label','Cookie preferences')
- bar.innerHTML=`<div class="my-notice-title">Notice<button aria-label="Close without accepting" data-choice="reject">×</button></div>
- <p>We use cookies and browser storage to keep your cart and remember your privacy choices. With your permission, we can also remember your preferred currency across visits.</p>
- <p>You can change your choice at any time using Cookie preferences in the footer. No advertising or analytics cookies are active.</p>
- <p>Choose “Accept” to save your preference, or “Reject” to continue with essential storage only.</p>
- <div class="my-extra" hidden><label><input type="checkbox"> Remember my currency on this device</label></div>
- <div class="my-actions"><button data-choice="customize">Learn and customize</button><button data-choice="reject">Reject</button><button data-choice="accept">Accept</button></div>`
+ bar.innerHTML=`<div class="my-notice-title">Cookie preferences</div><p>We store your cart and privacy choices on this device. May we also remember your currency for future visits? <a href="/privacy">Privacy policy</a></p><div class="my-extra" hidden><label><input type="checkbox"> Remember my currency</label></div><div class="my-actions"><button data-choice="customize">Manage preferences</button><button data-choice="accept">Accept</button><button data-choice="reject">Decline</button></div>`
  const box=bar.querySelector('input')
  try{box.checked=localStorage.getItem('mystera-choice')==='accept'}catch{}
  bar.onclick=e=>{
@@ -290,14 +395,13 @@ if(archive){
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest('a'),url=a?.getAttribute('href')||''
- if(active===bag&&!bag.contains(e.target)&&a!==one('cart')&&a!==one('menu')){e.preventDefault();return}
  if(!a){if(active===panel)show(null);return}
  
  if(!url.startsWith('#')){
  if(active)show(null)
  if(!preview&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&a.origin===location.origin&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  e.preventDefault()
- one('page').animate([{opacity:1},{opacity:0}],{duration:300,easing:'cubic-bezier(.45,0,.18,1)',fill:'forwards'}).finished.then(()=>location.assign(a.href))
+ one('page').animate([{opacity:1},{opacity:0}],{duration:95,easing:'cubic-bezier(.45,0,.18,1)',fill:'forwards'}).finished.then(()=>location.assign(a.href))
  }
  return
 }
@@ -309,15 +413,15 @@ document.addEventListener('click',e=>{
  if(['enter','film','front','detail','collections'].includes(key))return jump(key)
  if(key==='preferences')return notice()
  if(key==='size'){
- size=a.textContent;all('size').forEach(n=>n.classList.toggle('selected',n===a))
- one('add').textContent='Add to cart';return
+ size=a.textContent;all('size').forEach(n=>n.classList.toggle('selected',n.textContent===size))
+ all('add').forEach(n=>n.textContent='Add to cart');return
  }
  if(key==='add'){
  if(!size){a.textContent='Select a size';return}
  const price=Number(one('price').dataset.cents)
  if(!Number.isFinite(price))return message('Price unavailable')
  cart.push({name:one('title').textContent,price,size,color,look:index,simulated:one('front').dataset.simulated==='true',src:one('front').src})
- render();show(bag);return
+ render();if(active!==bag)show(bag);return
  }
  message(({shipping:'Shipping rates and delivery times will be available before launch.',contact:'Customer service details will be available before launch.',information:'MYSTERA — Collection 01. Preview only.',checkout:cart.length?'Preview only. Checkout is not connected. No order has been placed.':'Your cart is empty.'})[key]||'Coming soon')
 })
