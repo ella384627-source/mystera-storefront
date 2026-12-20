@@ -181,7 +181,7 @@ html:has(.my-header){scrollbar-gutter:stable}
  .my-stage .my-arrow{display:block;position:absolute;top:48%;left:0;font:26px Arial;padding:10px 16px;border:0;cursor:pointer}
  .my-stage .my-arrow:last-child{left:auto;right:0}
  .my-info .my-size-label,.my-pair{display:block}
- .my-page .my-pair .my-options,.my-page .my-pair .my-add{position:static;visibility:visible;width:100%;height:auto;padding:0;border:0;margin:10px 0;gap:6px;background:none}
+ .my-page .my-pair .my-options,.my-page .my-pair .my-add{position:static;width:100%;height:auto;padding:0;border:0;margin:10px 0;gap:6px;background:none}
  .my-page .my-pair .my-add{padding:12px 0;background:#222;color:white}
  .my-bag .my-pair{grid-column:1/-1;grid-row:2}
  .my-page .my-bag:has(.my-pair){grid-template-rows:minmax(0,1fr) auto auto auto}
@@ -190,3 +190,10 @@ html:has(.my-header){scrollbar-gutter:stable}
  .my-bag .my-pair .my-add{background:transparent;color:#111;border:1px solid}
  .my-tools{padding:56px 14px 10px}
 }
+
+.my-bag:not(.open),.my-panel:not(.open){pointer-events:none}
+.my-bag:not(.open) .my-pair{visibility:hidden}
+.my-page .my-notice .my-extra label{font-weight:400}
+.my-angles{overscroll-behavior-inline:auto}
+.my-angles:active{cursor:grabbing}
+.my-closed .my-newsletter form{width:100%}
