@@ -10,7 +10,7 @@
 .my-header.active .my-menu,.my-link:hover,.my-header a:hover{text-decoration:underline;text-underline-offset:3px}
 
 .my-photo,.my-frame,.my-add,.my-size,.my-buy{transition:opacity .5s var(--ease),background .35s,color .35s}
-.my-look:hover img,.my-card:hover img,.my-small:hover img,.my-frame:hover{opacity:.75}
+
 .my-size.selected,.my-size:hover{color:white;background:#222}
 
 .my-add:hover,.my-buy:hover{background:black}
@@ -204,7 +204,7 @@ html:has(.my-header){scrollbar-gutter:stable}
  .my-info>.my-pair .my-size{flex:0 1 43px;min-height:0;padding:4px 0;font:10px/13px Arial,sans-serif}
  .my-info>.my-pair .my-add{margin:18px 0 0;padding:5px 0;font:10px/13px Arial,sans-serif;background:#272727}
 }
-.my-chart-toggle{display:block;width:fit-content;color:#111;font-size:10px;line-height:14px;text-decoration:underline;text-transform:uppercase;margin-top:24px;padding:6px 0}
+.my-chart-toggle{display:block;width:fit-content;color:#111;font-size:10px;line-height:14px;text-decoration:none;text-transform:uppercase;margin-top:24px;padding:6px 0}
 .my-chart-toggle{text-underline-offset:2px;cursor:pointer}
 #size-chart{max-width:372px;width:100%;margin:4px 0 24px;scroll-margin-bottom:20px;font:9px/1.3 Arial,sans-serif;color:#111}
 .my-page .my-units{display:flex;align-items:center;justify-content:center;margin:0 0 5px}
@@ -224,3 +224,42 @@ html:has(.my-header){scrollbar-gutter:stable}
 .my-sms{margin-bottom:6px}.my-sms-note{margin-bottom:6px;font-size:10px;line-height:14px;color:#555;text-transform:none}
 .my-newsletter input[type=tel]{flex:1;min-width:0;margin:0;width:auto;border:1px solid #111;text-transform:none}
 .my-sms .my-newsletter input[type=submit]{flex:none}
+
+/* Shop cards */
+.my-piece{width:25%;min-width:0;padding-bottom:15px}
+.my-piece .my-card{width:100%;padding-bottom:0}
+.my-dots{display:flex;width:48%;margin:2px auto 0;align-items:center}
+.my-page .my-dots button{display:grid;place-items:center;width:14px;height:20px;padding:0;border:0;cursor:pointer}
+.my-dots button:first-child{margin-left:-3px}
+.my-dots button:before{content:"";display:block;width:8px;height:8px;background:var(--tone);border-radius:50%;outline:1px solid transparent;outline-offset:1px}
+.my-dots button[aria-pressed=true]:before{outline-color:#333}
+.my-angles>.my-tone{height:auto}
+.my-angles{outline:1px solid transparent;outline-offset:-1px}
+.my-card:focus-visible .my-angles,.my-small:focus-visible .my-angles{outline-color:#222}
+.my-info .my-chart-toggle{text-decoration:none}
+.my-info .my-chart-toggle[aria-expanded=true]{text-decoration:underline}
+@media(hover:hover){
+ .my-info .my-chart-toggle:hover{text-decoration:underline}
+ :is(.my-card,.my-small):hover .my-angles,.my-piece:hover .my-angles{outline-color:#292929}
+ .my-dots button:hover:before{transform:scale(1.12)}
+}
+@media(max-width:767px){.my-piece{width:50%}.my-dots{width:82%}.my-page .my-dots button{width:24px;height:28px}.my-dots button:first-child{margin-left:-8px}}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes myFocus{from{opacity:0;filter:blur(2px);translate:0 3px}to{opacity:1;filter:blur(0);translate:0 0}}
+ @keyframes mySoft{from{opacity:.55}to{opacity:1}}
+ .my-angles{transition:outline-color .17s ease}
+ .my-dots button:before{transition:transform .18s ease,outline-color .18s ease}
+ .my-page :is(.my-link,.my-chart-toggle,.my-reach,.my-arrow,.my-currency,.my-actions button,.my-filter button,.my-units button,.my-submit,.my-send,.my-items button,.my-email,.my-field,.my-message){transition:color .2s,background-color .2s,opacity .2s,border-color .2s}
+ .my-page :is(.my-submit,.my-actions button:not(:first-child)):hover{background:#222;color:white}
+ .my-page :is(.my-send,.my-items button,.my-arrow,.my-link):hover{opacity:.72}
+ .my-page :is(.my-add,.my-buy,.my-size,button):active{opacity:.7}
+ .my-page :is(.my-email,.my-field,.my-message):focus{background:#f6f6f6}
+ .my-enter img,.my-stage,.my-viewer[open]{animation:mySoft .4s var(--ease)}
+ .my-label,.my-corner{animation:myFocus .36s .11s var(--ease) backwards}
+ .my-word,.my-filter:not([hidden]),#size-chart:not([hidden]),.my-extra:not([hidden]),.my-page .w-form-done,.my-page .w-form-fail,.my-info-dialog[open],.my-bag.open .my-buy{animation:myFocus .28s var(--ease) backwards}
+ .my-page .my-notice{animation:myFocus .32s .12s var(--ease) backwards}
+ .my-panel,.my-bag{transition:opacity .28s var(--ease),visibility .28s,transform .32s var(--ease),backdrop-filter .32s ease}
+ .my-panel:not(.open),.my-bag:not(.open){backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0)}
+ .my-thumb,.my-thumbs .my-frame{transition:opacity .24s ease}
+}
+@media(prefers-reduced-motion:reduce){.my-dots button:before,.my-swatches a:after{transition:none!important}}
