@@ -267,7 +267,6 @@ if(grid){
  top.className='my-filter-top'
  top.prepend(actions.lastElementChild)
  inner.prepend(top)
- actions.insertAdjacentHTML('beforeend','<button type="button" class="my-results">View results</button>')
  options.setAttribute('role','region');options.setAttribute('aria-label','Product filters')
  options.hidden=false;options.inert=true
  function expand(open,focus=false){
@@ -302,7 +301,6 @@ if(grid){
  options.onclick=e=>{
   const b=e.target.closest('button')
   if(!b)return
-  if(b.matches('.my-results'))return expand(false,true)
   if(b.dataset.cat!=null)cat=+b.dataset.cat
   else if(b.dataset.hue!=null)hue=+b.dataset.hue
   else if(b.dataset.sort!=null)sort=+b.dataset.sort
