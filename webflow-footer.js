@@ -1,5 +1,5 @@
 (()=>{
-addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+addEventListener('pageshow',e=>{if(!e.persisted||!document.querySelector('.my-page'))return;try{cart=JSON.parse(localStorage.getItem('mystera-bag')||'[]')}catch{}show(null);render();currenciesOnReturn()})
 const one=s=>document.querySelector('.my-'+s),all=s=>Array.from(document.querySelectorAll('.my-'+s))
 if(!one('page'))return
 const header=one('header'),panel=one('panel'),bag=one('bag'),params=new URLSearchParams(location.search)
@@ -23,6 +23,7 @@ try{cart=JSON.parse(localStorage.getItem('mystera-bag')||'[]')}catch{}
 let currency='USD',rate=1
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency}).format(n*rate/100)+' '+currency
 const usd=node=>Math.round(Number(node.textContent.replace(/[^0-9.]/g,''))*100)
+let currenciesOnReturn=()=>{}
 function currencies(){
  const prices=[...all('cost'),...all('price')]
  prices.forEach(node=>node.dataset.cents=usd(node))
@@ -66,6 +67,7 @@ function currencies(){
   try{sessionStorage.setItem('my-session-code',code);if(localStorage.getItem('mystera-choice')==='accept')localStorage.setItem('my-currency',code)}catch{}
  }
  picker.onchange=()=>change(picker.value)
+ currenciesOnReturn=()=>change(sessionStorage.getItem('my-session-code')||currency)
  try{const code=sessionStorage.getItem('my-session-code')||localStorage.getItem('my-currency');if(Object.hasOwn(choices,code))change(code)}catch{}
 }
 
@@ -92,9 +94,37 @@ function render(){
   copy.style.whiteSpace='pre-line'
   copy.textContent=[item.name,money(item.price),item.color+' / '+item.size,''].join('\n')
   remove.textContent='Remove'
-  remove.onclick=e=>{e.stopPropagation();softenExit(row,()=>{const at=cart.indexOf(item);if(at>=0)cart.splice(at,1);render()})}
+  remove.onclick=e=>{
+   e.stopPropagation()
+   const at=cart.indexOf(item)
+   if(at<0)return
+   const focused=document.activeElement===remove
+   cart.splice(at,1)
+   remove.disabled=true
+   const height=row.getBoundingClientRect().height
+   row.inert=true
+   row.style.overflow='hidden'
+   syncBag()
+   if(focused)(items.querySelector('article:not([inert]) button')||one('cart')).focus({preventScroll:true})
+   function finish(){
+    if(!row.isConnected)return
+    row.remove()
+    if(!cart.length&&!items.children.length){
+     items.textContent='Your cart is empty'
+     if(!reduced.matches)items.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'})
+    }
+   }
+   if(reduced.matches)return finish()
+   const gap=getComputedStyle(row).marginBottom
+   row.animate([{opacity:1,filter:'blur(0)'},{opacity:0,filter:'blur(3px)'}],{duration:195,easing:'ease-out',fill:'forwards'})
+   const collapse=row.animate([{height:height+'px',marginBottom:gap},{height:'0px',marginBottom:'0px'}],{duration:480,delay:55,easing:'cubic-bezier(.32,0,.18,1)',fill:'both'})
+   collapse.onfinish=finish
+  }
   copy.append(remove);row.append(photo,copy);items.append(row)
  })
+ syncBag()
+}
+function syncBag(){
  one('cart').textContent='Cart ('+cart.length+')'
  one('total').textContent='Total '+money(cart.reduce((n,item)=>n+item.price,0))
  fitTotals()
@@ -111,8 +141,8 @@ function show(el){
  for(const node of [panel,bag])node.classList.toggle('open',node===active)
  document.body.classList.toggle('lock',active===panel||active===bag&&innerWidth<=767)
  document.body.classList.toggle('shopping',active===bag)
- if(active===panel)cascade(panel.querySelectorAll('a'),24)
- if(active===bag)cascade(bag.querySelectorAll('article'))
+
+
  header.classList.toggle('active',active===panel)
  one('cart').setAttribute('aria-expanded',String(active===bag))
  one('cart').title=active===bag?'Close cart':'Open cart'
@@ -151,7 +181,6 @@ function makePiece(link,i){
   dot.setAttribute('role','img');dot.setAttribute('aria-label',t)
   dot.style.backgroundColor=palette[t];dots.append(dot)
  }
- box.hasTone=t=>choices.includes(t)
  return box
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -183,6 +212,7 @@ function softenExit(node,done){
  node.dataset.exiting='true'
  node.animate([{opacity:1,filter:'blur(0)'},{opacity:0,filter:'blur(3px)'}],{duration:210,easing:'ease-in',fill:'forwards'}).finished.then(done)
 }
+const pending=new WeakMap()
 function cascade(nodes,delay=26){
  if(reduced.matches)return
  let n=0
@@ -190,7 +220,9 @@ function cascade(nodes,delay=26){
   if(el.hidden)continue
   const r=el.getBoundingClientRect()
   if(r.bottom<0||r.top>innerHeight||r.left>innerWidth||!r.width)continue
-  el.animate([{opacity:0,filter:'blur(3.5px)',translate:'0 2px'},{opacity:1,filter:'blur(0)',translate:'0 0'}],{duration:445,delay:Math.min(n++,5)*delay,easing:'cubic-bezier(.22,.65,.25,1)',fill:'backwards'})
+  pending.get(el)?.cancel()
+  const anim=el.animate([{opacity:0,filter:'blur(2px)',translate:'0 0'},{opacity:1,filter:'blur(0)',translate:'0 0'}],{duration:405,delay:Math.min(n++,4)*18,easing:'cubic-bezier(.22,.65,.25,1)',fill:'backwards'})
+  pending.set(el,anim)
  }
 }
 const grid=one('grid')
@@ -199,38 +231,86 @@ if(grid){
  const labels=['All','Tops','Bottoms','Sweatshirts','Accessories','Bodysuits','Swim']
  const options=document.createElement('div')
  options.className='my-filter';options.hidden=true
- options.innerHTML='<div>'+labels.map((s,i)=>'<button data-cat="'+i+'">'+s+'</button>').join('')+'</div><label>Colour <select><option value="">All colours</option>'+[...new Set(tones)].sort().map(t=>'<option>'+t+'</option>').join('')+'</select></label><label>Sort <select><option>Original</option><option>Colour A–Z</option><option>Colour Z–A</option></select></label><button class="reset">Reset</button>'
- tool.append(options)
- const [shade,sort]=options.querySelectorAll('select'),empty=document.createElement('div')
+ const hues=['',...new Set(tones.slice().sort())]
+ const order=['Original','Colour A–Z','Colour Z–A']
+ function group(title,values,key){
+  const field=document.createElement('fieldset')
+  const legend=document.createElement('legend')
+  legend.textContent=title;field.append(legend)
+  const list=document.createElement('div')
+  list.className='my-choices'
+  values.forEach((label,i)=>{
+   const b=document.createElement('button')
+   b.type='button';b.dataset[key]=i;b.textContent=label||'All colours'
+   if(key==='hue'&&i)b.style.setProperty('--chip',palette[label])
+   list.append(b)
+  })
+  field.append(list);return field
+ }
+ const actions=document.createElement('section')
+ actions.className='my-filter-end'
+ actions.innerHTML='<output aria-live="polite"></output><button class="reset" type="button">Reset</button>'
+ const inner=document.createElement("div");inner.className="my-filter-body";options.append(inner)
+ inner.append(group('Category',labels,'cat'),group('Colour',hues,'hue'),group('Sort by',order,'sort'),actions)
+ options.id='shop-filters';toggle.setAttribute('aria-controls',options.id)
+ const anchor=document.createElement('div')
+ anchor.className='my-filter-anchor'
+ toggle.replaceWith(anchor);anchor.append(toggle,options)
+ const top=document.createElement('section')
+ top.className='my-filter-top'
+ top.prepend(actions.lastElementChild)
+ inner.prepend(top)
+ actions.insertAdjacentHTML('beforeend','<button type="button" class="my-results">View results</button>')
+ options.setAttribute('role','region');options.setAttribute('aria-label','Product filters')
+ options.hidden=false;options.inert=true
+ function expand(open,focus=false){
+  toggle.setAttribute('aria-expanded',String(open))
+  options.inert=!open
+  if(focus)toggle.focus({preventScroll:true})
+ }
+ document.addEventListener('pointerdown',e=>{if(!options.inert&&!anchor.contains(e.target))expand(false)})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!options.inert)expand(false,true)})
+ anchor.addEventListener('focusout',e=>{if(e.relatedTarget&&!anchor.contains(e.relatedTarget))expand(false)})
+
+ const empty=document.createElement('div')
  empty.className='my-empty';empty.textContent='No matching pieces. Try another colour or category.';tool.append(empty)
- let cat=Number(params.get('category'))||0
- function apply(reset=false){
+ let cat=Number(params.get('category'))||0,hue=0,sort=0
+ function apply(){
   let count=0
   const tone=i=>cards[i].dataset.color||tones[i]||''
-  cards.map((_,i)=>i).sort((a,b)=>sort.selectedIndex?(sort.selectedIndex===1?1:-1)*tone(a).localeCompare(tone(b)):a-b).forEach(i=>{
-   const item=cards[i],ok=(!categories[cat]||categories[cat].includes(i))&&(!shade.value||(cards[i].hasTone?.(shade.value)??shade.value===tone(i)))
+  cards.map((_,i)=>i).sort((a,b)=>sort?(sort===1?1:-1)*tone(a).localeCompare(tone(b)):a-b).forEach((i,position)=>{
+   const item=cards[i],ok=(!categories[cat]||categories[cat].includes(i))&&(!hue||tone(i)===hues[hue])
    item.hidden=!ok;if(ok)count++
-   grid.append(item)
+   if(grid.children[position]!==item)grid.insertBefore(item,grid.children[position]||null)
   })
-  options.querySelectorAll('[data-cat]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.cat===cat)))
+  const state={cat,hue,sort}
+  for(const key of Object.keys(state)){
+   options.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[key]===state[key])))
+  }
+  actions.firstChild.textContent=count+(count===1?' piece':' pieces')
   empty.hidden=!!count
   if(one('angles'))cascade(grid.children)
-  toggle.textContent='Filter'+(cat||shade.value||sort.selectedIndex?' ('+count+')':'')
+  toggle.textContent='Filter'+(cat||hue||sort?' ('+count+')':'')
  }
  options.onclick=e=>{
-  if(e.target.dataset.cat!=null)cat=Number(e.target.dataset.cat)
-  else if(e.target.matches('.reset')){cat=0;shade.selectedIndex=sort.selectedIndex=0;sessionStorage.removeItem('my-category')}
-  else return
-  apply(e.target.matches('.reset'))
+  const b=e.target.closest('button')
+  if(!b)return
+  if(b.matches('.my-results'))return expand(false,true)
+  if(b.dataset.cat!=null)cat=+b.dataset.cat
+  else if(b.dataset.hue!=null)hue=+b.dataset.hue
+  else if(b.dataset.sort!=null)sort=+b.dataset.sort
+  else if(b.matches('.reset')){cat=hue=sort=0;sessionStorage.removeItem('my-category')}
+  apply()
  }
- options.onchange=e=>apply(e.target===shade)
  toggle.setAttribute('aria-expanded','false')
- toggle.onclick=e=>{e.stopPropagation();e.preventDefault();reveal(options,toggle)}
+ toggle.onkeydown=e=>{if(e.key===' '){e.preventDefault();toggle.click()}}
+ toggle.onclick=e=>{e.stopPropagation();e.preventDefault();expand(options.inert,true)}
  apply()
 }
 const railCards=all('small')
 const index=Number(params.get('look'))||0,card=railCards[index]
 if(card&&one('detail')){
+ one('front').fetchPriority='high';one('front').loading='eager'
  if(index){
   const photo=card.querySelector('img')
   document.querySelectorAll('.my-detail img').forEach(img=>{img.removeAttribute('srcset');img.src=photo.src;img.alt=photo.alt})
@@ -376,7 +456,31 @@ function mountChart(){
  table.onfocusout=()=>mark(null)
 }
 mountChart()
-cascade(document.querySelectorAll('.my-piece,.my-info>.my-title,.my-info>.my-price,.my-info>.my-note,.my-story>*,.my-archive img,.my-thumbs a'))
+const detail=one('detail')
+if(detail){
+ const front=one('front')
+ front.loading='eager';front.fetchPriority='high';front.decoding='async'
+ let shown=false
+ function showProduct(){
+  if(shown)return
+  shown=true
+  detail.classList.add('ready')
+  if(reduced.matches)return
+  const ease='cubic-bezier(.2,.62,.24,1)'
+  for(const el of [one('stage'),one('thumbs'),one('info')]){
+   if(!el)continue
+   el.animate([{opacity:0},{opacity:1}],{duration:395,easing:ease})
+  }
+  one('title').animate([{filter:'blur(3px)'},{filter:'blur(0)'}],{duration:400,easing:ease})
+ }
+ // Let the chosen photo decode first, but never hold controls behind slow media.
+ const timer=setTimeout(showProduct,270)
+ const ready=()=>{clearTimeout(timer);showProduct()}
+ if(front.decode)front.decode().then(ready,ready)
+ else if(front.complete)ready()
+ else front.addEventListener('load',ready,{once:true})
+}
+cascade(document.querySelectorAll('.my-piece,.my-story>*,.my-archive img'))
 function jump(key){
  const node=one(key==='detail'?'crop':key)
  if(node)node.scrollIntoView({behavior:smooth,inline:'start'})
@@ -473,14 +577,7 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a'),url=a?.getAttribute('href')||''
  if(!a){if(active===panel)show(null);return}
  
- if(!url.startsWith('#')){
- if(active)show(null)
- if(!preview&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&a.origin===location.origin&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
- e.preventDefault()
- one('page').animate([{opacity:1},{opacity:0}],{duration:165,easing:'ease-in-out',fill:'forwards'}).finished.then(()=>location.assign(a.href))
- }
- return
-}
+ if(!url.startsWith('#'))return
  e.preventDefault()
  const key=url.slice(1)
  if(key==='menu')return show(panel)
