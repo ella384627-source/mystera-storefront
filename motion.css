@@ -8,11 +8,8 @@
 .my-header{pointer-events:none}.my-header a{pointer-events:auto;color:inherit!important}
 .my-header.light{color:white;}
 .my-header.active .my-menu,.my-link:hover,.my-header a:hover{text-decoration:underline;text-underline-offset:3px}
-
 .my-photo,.my-frame,.my-add,.my-size,.my-buy{transition:opacity .5s var(--ease),background .35s,color .35s}
-
 .my-size.selected,.my-size:hover{color:white;background:#222}
-
 .my-add:hover,.my-buy:hover{background:black}
 .my-gallery{scroll-snap-type:x mandatory;scrollbar-width:none}.my-gallery>*{scroll-snap-align:start}
 .my-related{scrollbar-width:thin}
@@ -55,31 +52,23 @@
 .my-viewer button:first-of-type{right:1%;top:5px}.my-viewer button:not(:first-of-type){font-size:34px;top:45%;left:1%}
 .my-viewer button:last-of-type{left:auto;right:1%}.my-viewer button:disabled{visibility:hidden}.my-viewer output{bottom:0;left:50%;transform:translateX(-50%)}
 @media(max-width:767px){.my-signup,.my-signup-1{width:100%}.my-notice{padding:15px}.my-notice p{max-width:none}.my-actions button{padding:7px;font-size:10px}.my-archive{grid-auto-columns:74vw;grid-template-rows:38vh 38vh}.my-row{gap:14px}.my-currency{max-width:100%}}
-
 .my-page .my-archive{grid-template-columns:31vw}
 .my-newsletter .w-form-done:before{content:none}
 .my-newsletter .w-form-done>div:before{content:"✓";color:#188443;font-size:20px;font-weight:bold;margin-right:8px}
 @media(max-width:767px){.my-page .my-archive{grid-template-columns:74vw}}
-
 .my-tone{position:relative;width:100%;flex:none;scroll-snap-align:start}
 .my-tone.magnified{width:160%;margin-left:-30%;margin-top:-35%}
 .my-tone .my-zoom{width:100%;margin:0}
-.my-tone .my-layer{display:block;position:absolute;inset:0;width:100%;height:100%;mask-size:100% 100%;mask-repeat:no-repeat;opacity:0;pointer-events:none;transition:opacity .46s var(--ease)}
-.my-tone.alternate .my-layer{opacity:1}
-.my-items .my-tone{width:33%;align-self:flex-start;border:1px solid #111}
-.my-items .my-tone img{width:100%;border:0;display:block}
 .my-info .my-note:first-of-type{margin-bottom:5px}
 .my-info .my-note:has(+.my-swatches){margin-bottom:5px}
 .my-swatches{display:flex;gap:4px;padding-left:2px}
 .my-swatches a{width:24px;height:16px;margin:0;position:relative;color:transparent;font-size:0}
 .my-swatches a:before{content:"";position:absolute;inset:-5px -2px}
-
 .my-thumbs .my-frame:hover{opacity:1}
 .my-info .my-options,.my-info .my-add{width:196px}
 .my-info .my-size{width:43px;padding:4px 0}
 .my-info .my-add{padding:5px 0}
 @media(max-width:767px){.my-info .my-options,.my-info .my-add{width:100%}.my-info .my-size{width:23%;padding:10px 0}.my-info .my-add{padding:12px 0}.my-swatches{gap:10px}.my-swatches a{width:32px;height:22px}}
-
 .my-items{min-height:0;overscroll-behavior:contain}
 .my-buy,.my-total,.my-checkout-note{flex-shrink:0}
 @media screen and (max-width:767px){
@@ -165,8 +154,8 @@ html:has(.my-header){scrollbar-gutter:stable}
 .my-angles>div{flex:0 0 100%;min-width:0;overflow:hidden;aspect-ratio:4/5;scroll-snap-align:start}
 .my-angles img{display:block;width:100%;height:100%;object-fit:contain;user-select:none}
 .my-closeup{transform:scale(1.85);transform-origin:50% 24%}
-.my-angles+.my-meta{border:0;position:relative;background:linear-gradient(#ddd,#ddd) top left/100% 2px no-repeat;padding-top:8px}
-.my-angles+.my-meta:before{content:"";position:absolute;left:0;top:0;height:2px;width:var(--portion);background:#888;transform:translateX(var(--shift,0%))}
+.my-photo-box+.my-meta{border:0;position:relative;background:linear-gradient(#ddd,#ddd) top left/100% 2px no-repeat;padding-top:8px}
+.my-photo-box+.my-meta:before{content:"";position:absolute;left:0;top:0;height:2px;width:var(--portion);background:#888;transform:translateX(var(--shift,0%))}
 .my-arrow,.my-pair{display:none}
 .my-stage{flex:none;width:56vw}
 @media(min-width:768px){
@@ -190,14 +179,12 @@ html:has(.my-header){scrollbar-gutter:stable}
  .my-bag .my-pair .my-add{background:transparent;color:#111;border:1px solid}
  .my-tools{padding:56px 14px 10px}
 }
-
 .my-bag:not(.open),.my-panel:not(.open){pointer-events:none}
 .my-bag:not(.open) .my-pair{visibility:hidden}
 .my-page .my-notice .my-extra label{font-weight:400}
 .my-angles{overscroll-behavior-inline:auto}
 .my-angles:active{cursor:grabbing}
 .my-closed .my-newsletter form{width:100%}
-
 @media(max-width:767px){
  .my-info>.my-pair{width:196px;max-width:100%}
  .my-info>.my-pair .my-options{margin:7px 0 0;gap:0;justify-content:space-between}
@@ -224,31 +211,19 @@ html:has(.my-header){scrollbar-gutter:stable}
 .my-sms{margin-bottom:6px}.my-sms-note{margin-bottom:6px;font-size:10px;line-height:14px;color:#555;text-transform:none}
 .my-newsletter input[type=tel]{flex:1;min-width:0;margin:0;width:auto;border:1px solid #111;text-transform:none}
 .my-sms .my-newsletter input[type=submit]{flex:none}
-
 /* Shop cards */
 .my-piece{width:25%;min-width:0;padding-bottom:15px}
 .my-piece .my-card{width:100%;padding-bottom:0}
 .my-dots{display:flex;width:48%;margin:2px auto 0;align-items:center}
-.my-page .my-dots button{display:grid;place-items:center;width:14px;height:20px;padding:0;border:0;cursor:pointer}
-.my-dots button:first-child{margin-left:-3px}
-.my-dots button:before{content:"";display:block;width:8px;height:8px;background:var(--tone);border-radius:50%;outline:1px solid transparent;outline-offset:1px}
-.my-dots button[aria-pressed=true]:before{outline-color:#333}
-.my-angles>.my-tone{height:auto}
-.my-angles{outline:1px solid transparent;outline-offset:-1px}
-.my-card:focus-visible .my-angles,.my-small:focus-visible .my-angles{outline-color:#222}
 .my-info .my-chart-toggle{text-decoration:none}
 .my-info .my-chart-toggle[aria-expanded=true]{text-decoration:underline}
 @media(hover:hover){
  .my-info .my-chart-toggle:hover{text-decoration:underline}
- :is(.my-card,.my-small):hover .my-angles,.my-piece:hover .my-angles{outline-color:#292929}
- .my-dots button:hover:before{transform:scale(1.12)}
 }
-@media(max-width:767px){.my-piece{width:50%}.my-dots{width:82%}.my-page .my-dots button{width:24px;height:28px}.my-dots button:first-child{margin-left:-8px}}
+@media(max-width:767px){.my-piece{width:50%}.my-dots{width:82%}}
 @media(prefers-reduced-motion:no-preference){
  @keyframes myFocus{from{opacity:0;filter:blur(2px);translate:0 3px}to{opacity:1;filter:blur(0);translate:0 0}}
  @keyframes mySoft{from{opacity:.55}to{opacity:1}}
- .my-angles{transition:outline-color .17s ease}
- .my-dots button:before{transition:transform .18s ease,outline-color .18s ease}
  .my-page :is(.my-link,.my-chart-toggle,.my-reach,.my-arrow,.my-currency,.my-actions button,.my-filter button,.my-units button,.my-submit,.my-send,.my-items button,.my-email,.my-field,.my-message){transition:color .2s,background-color .2s,opacity .2s,border-color .2s}
  .my-page :is(.my-submit,.my-actions button:not(:first-child)):hover{background:#222;color:white}
  .my-page :is(.my-send,.my-items button,.my-arrow,.my-link):hover{opacity:.72}
@@ -262,4 +237,17 @@ html:has(.my-header){scrollbar-gutter:stable}
  .my-panel:not(.open),.my-bag:not(.open){backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0)}
  .my-thumb,.my-thumbs .my-frame{transition:opacity .24s ease}
 }
-@media(prefers-reduced-motion:reduce){.my-dots button:before,.my-swatches a:after{transition:none!important}}
+
+
+.my-dots{gap:6px;height:20px;cursor:default}
+.my-dots span{display:block;width:8px;height:8px;border-radius:50%;flex:none}
+.my-info .my-swatches a{cursor:default;pointer-events:none}
+.my-photo-box{position:relative;isolation:isolate}
+.my-edge{position:absolute;inset:0;z-index:1;display:block;border:1px solid #222;box-sizing:border-box;pointer-events:none;opacity:0;transition:opacity .15s ease}
+.my-piece:is(:hover,:focus-within,:active)>.my-edge{opacity:1}
+
+.my-piece{position:relative;isolation:isolate;padding-bottom:9px}
+.my-piece>.my-edge{inset:0 1px 3px}
+.my-related>.my-piece{flex:0 0 17%;width:17%}
+.my-related>.my-piece>.my-small{display:block;width:100%;min-width:0}
+@media(max-width:767px){.my-related>.my-piece{flex-basis:45%;width:45%}}
