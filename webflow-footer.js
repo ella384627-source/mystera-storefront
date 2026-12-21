@@ -6,7 +6,7 @@ const header=one('header'),panel=one('panel'),bag=one('bag'),params=new URLSearc
 // Designer routes static paths separately from query parameters.
 const preview=!!window.Webflow?.env?.('preview') || window.self!==window.top
 if(preview){
- for(const key of ['look','category']){
+ for(const key of ['look','category','colour']){
   const saved=sessionStorage.getItem('my-'+key)
   if(saved!==null&&!params.has(key))params.set(key,saved)
  }
@@ -14,7 +14,7 @@ if(preview){
   const [path,query]=link.getAttribute('href').split('?')
   if(path!='/product'&&path!='/shop')return
   link.setAttribute('href',path)
-  link.addEventListener('click',()=>new URLSearchParams(query).forEach((v,k)=>sessionStorage.setItem('my-'+k,v)))
+  link.addEventListener('click',()=>{sessionStorage.setItem('my-colour',link.closest('.my-piece')?.dataset.color||'');new URLSearchParams(query).forEach((v,k)=>sessionStorage.setItem('my-'+k,v))})
  })
 }
 const smooth=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
@@ -139,6 +139,8 @@ function show(el){
  for(const node of [panel,bag])node.classList.toggle('open',node===active)
  document.body.classList.toggle('lock',active===panel||active===bag&&innerWidth<=767)
  document.body.classList.toggle('shopping',active===bag)
+ if(active===panel)cascade(panel.querySelectorAll('a'),24)
+ if(active===bag)cascade(bag.querySelectorAll('article'))
  header.classList.toggle('active',active===panel)
  one('cart').setAttribute('aria-expanded',String(active===bag))
  one('cart').title=active===bag?'Close cart':'Open cart'
@@ -160,9 +162,49 @@ const categories=[null,[0,1,4],[3,5],[7],[],[2,6],[6]]
 const routes={'#shipping':'/shipping-returns','#contact':'/contact','#information':'/about'}
 document.querySelectorAll('a[href^="#"]').forEach(a=>{if(routes[a.hash])a.href=routes[a.hash]})
 document.querySelectorAll('.my-row a[href="#preferences"]').forEach(a=>a.remove())
+
+const palette={Butter:'#f2e6b6',Black:'#292929',Cream:'#cbbfb1',Ivory:'#ebe5dc'}
+function makePiece(link,i){
+ const box=document.createElement('div'),dots=document.createElement('div')
+ box.dataset.look=i;box.className='my-piece';dots.className='my-dots'
+ link.replaceWith(box);box.append(link,dots)
+ const base=tones[i]||link.dataset.color
+ if(!base)return box
+ const choices=[base,base==='Black'?'Cream':'Black']
+ dots.setAttribute('role','group')
+ dots.setAttribute('aria-label',link.querySelector('.my-name').textContent+' colour')
+ const url=new URL(link.href)
+ function select(t){
+  box.dataset.color=t
+  dots.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.title===t)))
+  link.querySelectorAll('.my-tone').forEach(frame=>frame.classList.toggle('alternate',t!==base))
+  if(!preview){url.searchParams.set('colour',t);link.href=url.href}
+ }
+ choices.forEach(t=>{
+  const b=document.createElement('button')
+  b.type='button';b.title=t;b.setAttribute('aria-label',t)
+  b.style.setProperty('--tone',palette[t]);b.onclick=()=>select(t)
+  dots.append(b)
+ })
+ box.choose=t=>select(choices.includes(t)?t:base)
+ box.hasTone=t=>choices.includes(t)
+ select(base)
+ return box
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+function cascade(nodes,delay=32){
+ if(reduced.matches)return
+ let n=0
+ for(const el of nodes){
+  if(el.hidden)continue
+  const r=el.getBoundingClientRect()
+  if(r.bottom<0||r.top>innerHeight||r.left>innerWidth||!r.width)continue
+  el.animate([{opacity:0,filter:'blur(1.6px)',translate:'0 3px'},{opacity:1,filter:'blur(0)',translate:'0 0'}],{duration:285,delay:Math.min(n++,6)*delay,easing:'cubic-bezier(.22,.65,.25,1)',fill:'backwards'})
+ }
+}
 const grid=one('grid')
 if(grid){
- const cards=all('card'),tool=one('tools')||grid.parentNode.insertBefore(Object.assign(document.createElement('div'),{className:'my-tools',innerHTML:'<a href="#filter">Filter</a>'}),grid),toggle=tool.firstElementChild
+ const cards=all('card').map(makePiece),tool=one('tools')||grid.parentNode.insertBefore(Object.assign(document.createElement('div'),{className:'my-tools',innerHTML:'<a href="#filter">Filter</a>'}),grid),toggle=tool.firstElementChild
  const labels=['All','Tops','Bottoms','Sweatshirts','Accessories','Bodysuits','Swim']
  const options=document.createElement('div')
  options.className='my-filter';options.hidden=true
@@ -171,25 +213,27 @@ if(grid){
  const [shade,sort]=options.querySelectorAll('select'),empty=document.createElement('div')
  empty.className='my-empty';empty.textContent='No matching pieces. Try another colour or category.';tool.append(empty)
  let cat=Number(params.get('category'))||0
- function apply(){
+ function apply(reset=false){
+  if(reset||shade.value)cards.forEach(c=>c.choose?.(shade.value))
   let count=0
   const tone=i=>cards[i].dataset.color||tones[i]||''
   cards.map((_,i)=>i).sort((a,b)=>sort.selectedIndex?(sort.selectedIndex===1?1:-1)*tone(a).localeCompare(tone(b)):a-b).forEach(i=>{
-   const item=cards[i],ok=(!categories[cat]||categories[cat].includes(i))&&(!shade.value||shade.value===tone(i))
+   const item=cards[i],ok=(!categories[cat]||categories[cat].includes(i))&&(!shade.value||(cards[i].hasTone?.(shade.value)??shade.value===tone(i)))
    item.hidden=!ok;if(ok)count++
    grid.append(item)
   })
   options.querySelectorAll('[data-cat]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.cat===cat)))
   empty.hidden=!!count
+  if(one('angles'))cascade(grid.children)
   toggle.textContent='Filter'+(cat||shade.value||sort.selectedIndex?' ('+count+')':'')
  }
  options.onclick=e=>{
   if(e.target.dataset.cat!=null)cat=Number(e.target.dataset.cat)
   else if(e.target.matches('.reset')){cat=0;shade.selectedIndex=sort.selectedIndex=0;sessionStorage.removeItem('my-category')}
   else return
-  apply()
+  apply(e.target.matches('.reset'))
  }
- options.onchange=apply
+ options.onchange=e=>apply(e.target===shade)
  toggle.setAttribute('aria-expanded','false')
  toggle.onclick=e=>{e.stopPropagation();e.preventDefault();options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden))}
  apply()
@@ -237,7 +281,7 @@ if(card&&one('detail')){
   }
   link.onkeydown=e=>{if(e.key===' '){e.preventDefault();link.click()}}
  })
- controls[0].onclick()
+ controls[params.get('colour')===alt?1:0].onclick()
  card.remove()
 }
 
@@ -256,6 +300,7 @@ for(const tile of [...all('card'),...all('small')]){
   const slide=document.createElement('div')
   img.draggable=false;img.decoding='async';if(i)img.loading='lazy'
   slide.append(img);track.append(slide)
+  if(tile.closest('.my-piece')){const frame=wrapPhoto(img,Number(tile.parentNode.dataset.look));if(img.classList.contains('my-closeup'))frame.classList.add('my-closeup')}
  })
  meta.style.setProperty('--portion',100/imgs.length+'%')
  track.onscroll=()=>meta.style.setProperty('--shift',100*track.scrollLeft/(track.clientWidth||1)+'%')
@@ -360,6 +405,7 @@ function mountChart(){
  table.onfocusout=()=>mark(null)
 }
 mountChart()
+cascade(document.querySelectorAll('.my-piece,.my-info>.my-title,.my-info>.my-price,.my-info>.my-note,.my-story>*,.my-archive img,.my-thumbs a'))
 function jump(key){
  const node=one(key==='detail'?'crop':key)
  if(node)node.scrollIntoView({behavior:smooth,inline:'start'})
@@ -386,7 +432,7 @@ function notice(){
    if(choice==='reject')localStorage.removeItem('my-currency')
    else localStorage.setItem('my-currency',currency)
   }catch{}
-  bar.remove()
+  if(reduced.matches)bar.remove();else bar.animate([{opacity:1},{opacity:0,translate:'0 3px'}],{duration:145,fill:'forwards'}).finished.then(()=>bar.remove())
  }
  one('page').append(bar)
 }
@@ -480,7 +526,7 @@ document.addEventListener('click',e=>{
  const price=Number(one('price').dataset.cents)
  if(!Number.isFinite(price))return message('Price unavailable')
  cart.push({name:one('title').textContent,price,size,color,look:index,simulated:one('front').dataset.simulated==='true',src:one('front').src})
- render();if(active!==bag)show(bag);return
+ render();if(active!==bag)show(bag);else cascade([one('items').lastElementChild]);return
  }
  message(({shipping:'Shipping rates and delivery times will be available before launch.',contact:'Customer service details will be available before launch.',information:'MYSTERA — Collection 01. Preview only.',checkout:cart.length?'Preview only. Checkout is not connected. No order has been placed.':'Your cart is empty.'})[key]||'Coming soon')
 })
