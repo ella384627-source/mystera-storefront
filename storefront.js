@@ -301,6 +301,65 @@ if(one('detail')){
   dest.append(pair)
  }
 }
+for(const phone of document.querySelectorAll('.my-sms input[type=tel]')){
+ phone.autocomplete='tel'
+ const validate=()=>{const n=phone.value.replace(/\D/g,'').length;phone.setCustomValidity(!phone.value||(/^[+]?[0-9 ().-]+$/.test(phone.value.trim())&&n>=7&&n<=15)?'':'Enter a phone number with 7 to 15 digits.')}
+ phone.addEventListener('input',validate)
+ phone.addEventListener('change',validate)
+}
+
+function mountChart(){
+ const trigger=one('chart-toggle')
+ if(!trigger)return
+ const rows=index===3||index===5?['Waist','Hip','Front rise','Inseam','Leg opening']:
+ [2,6].includes(index)?['Pit to pit','Waist','Hip','Body length',...(index===2?['Arm length']:[])]:
+ ['Shoulder width','Pit to pit','Back length',...([1,4,7].includes(index)?['Arm length']:[])]
+ const sizes=Array.from(one('options').children,a=>a.textContent.trim())
+ const chart=document.createElement('section')
+ chart.id='size-chart';chart.hidden=true
+ chart.innerHTML='<div class="my-units"><button type="button" aria-pressed="true">Inches</button><button type="button" aria-pressed="false">CM</button></div><table aria-label="Garment measurements in inches"><thead><tr><th scope="col">Size</th></tr></thead><tbody></tbody></table><p>Compare these measurements with a similar piece laid flat.</p>'
+ one('info').append(trigger,chart)
+ trigger.setAttribute('role','button');trigger.setAttribute('aria-controls',chart.id)
+ trigger.setAttribute('aria-expanded','false')
+ trigger.onclick=e=>{
+  e.preventDefault();e.stopPropagation()
+  chart.hidden=!chart.hidden;trigger.setAttribute('aria-expanded',String(!chart.hidden))
+  if(!chart.hidden&&chart.getBoundingClientRect().bottom>innerHeight-(innerWidth<=767?130:0))chart.scrollIntoView({block:'nearest',behavior:smooth})
+ }
+ trigger.onkeydown=e=>{if(e.key===' '){e.preventDefault();trigger.click()}}
+ const table=chart.querySelector('table'),buttons=chart.querySelectorAll('button')
+ function heading(tr,name,scope){
+  const th=document.createElement('th');th.scope=scope;th.textContent=name;tr.append(th)
+ }
+ sizes.forEach(s=>heading(table.rows[0],s==='XS'?'XSmall':s,'col'))
+ for(const label of rows){
+  const tr=table.tBodies[0].insertRow()
+  heading(tr,label,'row')
+  sizes.forEach(s=>{const cell=tr.insertCell();cell.tabIndex=0;cell.textContent='N/A'})
+ }
+ let cm=false,values={}
+ function draw(){
+  rows.forEach((key,i)=>sizes.forEach((s,j)=>{
+   const value=values[s]?.[key]
+   table.rows[i+1].cells[j+1].textContent=Number.isFinite(value)?(value/(cm?1:2.54)).toFixed(1):'N/A'
+  }))
+  table.setAttribute('aria-label','Garment measurements in '+(cm?'centimetres':'inches'))
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(Boolean(i)===cm)))
+ }
+ // Adapter input is centimetres by size and measurement label.
+ chart.addEventListener('mystera:measurements',e=>{values=e.detail||{};draw()})
+ buttons.forEach((b,i)=>b.onclick=()=>{cm=Boolean(i);draw()})
+ function mark(cell){
+  for(const tr of table.rows)for(const c of tr.cells){
+   c.classList.toggle('axis',!!cell&&(c.parentNode===cell.parentNode||c.cellIndex===cell.cellIndex))
+   c.classList.toggle('point',c===cell)
+  }
+ }
+ for(const event of ['pointerover','focusin','click'])table.addEventListener(event,e=>mark(e.target.closest('td')))
+ table.onpointerleave=e=>{if(e.pointerType==='mouse')mark(null)}
+ table.onfocusout=()=>mark(null)
+}
+mountChart()
 function jump(key){
  const node=one(key==='detail'?'crop':key)
  if(node)node.scrollIntoView({behavior:smooth,inline:'start'})
