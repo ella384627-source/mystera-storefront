@@ -1,4 +1,6 @@
 (()=>{
+const credit="\n    |\\__,|   (`\\\n  _.|o o  |_   ) )\n-(((---(((--------\nby @nullwrk on instagram\n"
+if(document.firstChild?.nodeValue!==credit)document.insertBefore(document.createComment(credit),document.firstChild)
 addEventListener('pageshow',e=>{if(!e.persisted||!document.querySelector('.my-page'))return;try{cart=JSON.parse(localStorage.getItem('mystera-bag')||'[]')}catch{}show(null);render();currenciesOnReturn()})
 const one=s=>document.querySelector('.my-'+s),all=s=>Array.from(document.querySelectorAll('.my-'+s))
 if(!one('page'))return
