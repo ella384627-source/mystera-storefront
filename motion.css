@@ -319,8 +319,8 @@ html:has(.my-header){scrollbar-gutter:stable}
 
 #shop-filters .reset{text-decoration:underline;text-underline-offset:3px;color:#555}
 #shop-filters button[aria-pressed=true],#shop-filters button:hover{color:black}
-.my-choices button:before{content:"";width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid #888;background:var(--chip,transparent);transition:background-color .22s,border-color .22s,outline-color .22s;outline:1px solid transparent;outline-offset:2px}
-.my-choices button[aria-pressed=true]:before{background:var(--chip,#171717);border-color:transparent;outline-color:#222}
+.my-choices button:before{content:"";width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid #888;background:var(--chip,transparent);transition:background-color .22s,border-color .22s}
+.my-choices button[aria-pressed=true]:before{background:var(--chip,#171717);border-color:#222}
 .my-choices button:hover:before{border-color:#222}
 #shop-filters .my-filter-end{border-top:0;padding-top:11px;color:#555;font-size:10px}
 #shop-filters .my-results{padding:7px 14px;background:#222;color:white;transition:background-color .24s}
