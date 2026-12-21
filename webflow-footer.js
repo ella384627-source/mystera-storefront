@@ -6,7 +6,7 @@ const header=one('header'),panel=one('panel'),bag=one('bag'),params=new URLSearc
 // Designer routes static paths separately from query parameters.
 const preview=!!window.Webflow?.env?.('preview') || window.self!==window.top
 if(preview){
- for(const key of ['look','category','colour']){
+ for(const key of ['look','category']){
   const saved=sessionStorage.getItem('my-'+key)
   if(saved!==null&&!params.has(key))params.set(key,saved)
  }
@@ -14,7 +14,7 @@ if(preview){
   const [path,query]=link.getAttribute('href').split('?')
   if(path!='/product'&&path!='/shop')return
   link.setAttribute('href',path)
-  link.addEventListener('click',()=>{sessionStorage.setItem('my-colour',link.closest('.my-piece')?.dataset.color||'');new URLSearchParams(query).forEach((v,k)=>sessionStorage.setItem('my-'+k,v))})
+  link.addEventListener('click',()=>{new URLSearchParams(query).forEach((v,k)=>sessionStorage.setItem('my-'+k,v))})
  })
 }
 const smooth=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
@@ -69,34 +69,7 @@ function currencies(){
  try{const code=sessionStorage.getItem('my-session-code')||localStorage.getItem('my-currency');if(Object.hasOwn(choices,code))change(code)}catch{}
 }
 
-// Temporary colour masks for the supplied catalogue photography only.
-// Replace with variant photography by adding data-variant-src on the swatch.
-const silhouettes=[
-'M565 610L625 580C623 808 934 794 920 577L975 606Q949 728 1007 835Q1008 900 985 1014L983 1069L975 1120L986 1180L1001 1210L1011 1252L1022 1287L1050 1405Q775 1483 474 1424L499 1313L518 1252L545 1200L548 1128L560 1048L542 912L542 845Q582 753 565 610Z',
-'M706 278L932 270L930 340Q1046 395 1054 495L1129 829L1099 910L1019 862L1035 790L984 782L912 826L945 854L1002 869L996 975L912 1064L645 1045L597 1058L603 931L541 969L530 932L576 818L601 440L631 373L711 330Z',
-'M582 931L598 412L707 345Q716 661 808 707Q908 638 928 343L1032 407L1050 930L973 935L969 870L852 1040L772 1040L668 870L663 935Z',
-'M594 883L872 729L1004 771L1000 955L967 1143L968 1390L1004 1912L940 1949L816 1940L825 1695L797 1362L811 1080L727 1238L741 1650L746 1934L588 1919L563 1621L530 1293Z',
-'M574 489L617 368L713 320Q813 363 897 318L1011 380L1037 493L959 523L945 795L663 786L650 518Z',
-'M624 844Q823 877 984 844L1011 1080L972 1428L1018 1909L872 1931L846 1647L816 1181L782 1648L743 1920L604 1913L646 1422L609 1100Z',
-'M674 518Q756 492 812 529Q868 495 952 515L937 711L952 828L848 1041L773 1041L662 826Z M813 546Q723 628 814 889Q902 644 813 546Z',
-'M550 1110L586 495L615 379L761 317L761 279L912 278L914 333L1035 390L1065 495L1100 1111L1017 1112L988 762L997 938L653 929L664 750L638 1111Z'
-]
 const tones=['Cream','Ivory','Cream','Butter','Butter','Black','Black','Black']
-function wrapPhoto(img,i){
- const wrap=document.createElement('div')
- wrap.className='my-tone'
- img.replaceWith(wrap);wrap.append(img)
- const overlay=img.cloneNode()
- overlay.removeAttribute('id');overlay.alt='';overlay.className='my-layer'
- const path=silhouettes[i]
- if(!path)return wrap
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1638 2048" preserveAspectRatio="none"><path fill-rule="evenodd" d="'+path+'"/></svg>'
- overlay.style.maskImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'
- overlay.style.filter=i>=5?'invert(1) grayscale(1) sepia(.23) brightness(.88)':'grayscale(1) contrast(1.45) brightness(.56) contrast(3.1)'
- if(i<5)overlay.style.filter='grayscale(1) brightness(.47) contrast(2.3)'
- wrap.append(overlay)
- return wrap
-}
 function fitTotals(){
  const note=one('checkout-note'),total=one('total')
  if(!note||!total)return
@@ -121,7 +94,6 @@ function render(){
   remove.textContent='Remove'
   remove.onclick=e=>{e.stopPropagation();cart.splice(i,1);render()}
   copy.append(remove);row.append(photo,copy);items.append(row)
-  if(item.simulated&&silhouettes[item.look])wrapPhoto(photo,item.look).classList.add('alternate')
  })
  one('cart').textContent='Cart ('+cart.length+')'
  one('total').textContent='Total '+money(cart.reduce((n,item)=>n+item.price,0))
@@ -173,22 +145,13 @@ function makePiece(link,i){
  const choices=[base,base==='Black'?'Cream':'Black']
  dots.setAttribute('role','group')
  dots.setAttribute('aria-label',link.querySelector('.my-name').textContent+' colour')
- const url=new URL(link.href)
- function select(t){
-  box.dataset.color=t
-  dots.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.title===t)))
-  link.querySelectorAll('.my-tone').forEach(frame=>frame.classList.toggle('alternate',t!==base))
-  if(!preview){url.searchParams.set('colour',t);link.href=url.href}
+ box.dataset.color=base
+ for(const t of choices){
+  const dot=document.createElement('span')
+  dot.setAttribute('role','img');dot.setAttribute('aria-label',t)
+  dot.style.backgroundColor=palette[t];dots.append(dot)
  }
- choices.forEach(t=>{
-  const b=document.createElement('button')
-  b.type='button';b.title=t;b.setAttribute('aria-label',t)
-  b.style.setProperty('--tone',palette[t]);b.onclick=()=>select(t)
-  dots.append(b)
- })
- box.choose=t=>select(choices.includes(t)?t:base)
  box.hasTone=t=>choices.includes(t)
- select(base)
  return box
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -214,7 +177,6 @@ if(grid){
  empty.className='my-empty';empty.textContent='No matching pieces. Try another colour or category.';tool.append(empty)
  let cat=Number(params.get('category'))||0
  function apply(reset=false){
-  if(reset||shade.value)cards.forEach(c=>c.choose?.(shade.value))
   let count=0
   const tone=i=>cards[i].dataset.color||tones[i]||''
   cards.map((_,i)=>i).sort((a,b)=>sort.selectedIndex?(sort.selectedIndex===1?1:-1)*tone(a).localeCompare(tone(b)):a-b).forEach(i=>{
@@ -238,7 +200,8 @@ if(grid){
  toggle.onclick=e=>{e.stopPropagation();e.preventDefault();options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden))}
  apply()
 }
-const index=Number(params.get('look'))||0,card=all('small')[index]
+const railCards=all('small')
+const index=Number(params.get('look'))||0,card=railCards[index]
 if(card&&one('detail')){
  if(index){
   const photo=card.querySelector('img')
@@ -252,45 +215,27 @@ if(card&&one('detail')){
   one('note').textContent='Colour • '+['','Ivory','Cream','Butter','Butter','Black','Black','Black'][index]
  }
  color=one('note').textContent.split('•').pop().trim()
- const controls=[one('cream'),one('black')]
- const original=tones[index],alt=original==='Black'?'Cream':'Black'
- const views=Array.from(document.querySelectorAll('.my-detail img')).map(img=>{
-   const originalSrc=img.src
-   const frame=wrapPhoto(img,index)
-   if(img.classList.contains('my-zoom'))frame.classList.add('magnified')
-   return {img,originalSrc,frame}
+ one('note').textContent='Colour: '+color
+ const colours=[color,color==='Black'?'Cream':'Black']
+ ;[one('cream'),one('black')].forEach((swatch,i)=>{
+  swatch.removeAttribute('href');swatch.setAttribute('role','img');swatch.setAttribute('aria-label',colours[i]);swatch.textContent=colours[i];swatch.style.backgroundColor=palette[colours[i]]
  })
- controls.forEach((link,i)=>{
-  const shade=i?alt:original
-  link.textContent=shade;link.title=shade;link.setAttribute('role','button')
-  link.setAttribute('aria-label',shade)
-  if(index)link.style.backgroundColor=({Butter:'#f2e6b6',Black:'#292929',Cream:'#cbbfb1',Ivory:'#ebe5dc'})[shade]
-  link.onclick=e=>{
-   if(e){e.preventDefault();e.stopPropagation()}
-   color=shade
-   controls.forEach(n=>{n.classList.toggle('selected',n===link);n.setAttribute('aria-pressed',String(n===link))})
-   one('note').textContent='Colour: '+color
-   if(!index)all('note')[1].textContent='Tonal '+color+' tank top'
-   const src=link.dataset.variantSrc
-   const simulated=!!i&&!src
-   one('front').dataset.simulated=String(simulated)
-   views.forEach(({img,originalSrc,frame})=>{
-    if(img.src!==(src||originalSrc)){img.removeAttribute('srcset');img.src=src||originalSrc}
-    frame.classList.toggle('alternate',simulated)
-   })
-  }
-  link.onkeydown=e=>{if(e.key===' '){e.preventDefault();link.click()}}
- })
- controls[params.get('colour')===alt?1:0].onclick()
+ for(const img of document.querySelectorAll('.my-detail img')){
+  const frame=document.createElement('div');frame.className='my-tone'
+  if(img.classList.contains('my-zoom'))frame.classList.add('magnified')
+  img.replaceWith(frame);frame.append(img)
+ }
  card.remove()
 }
 
+railCards.forEach((link,i)=>{if(link.isConnected)makePiece(link,i)})
 // Native image siblings are additional angles. Single-image samples get a detail view.
 for(const tile of [...all('card'),...all('small')]){
  const imgs=[...tile.querySelectorAll('img')]
  if(!imgs.length)continue
  const track=document.createElement('div'),meta=tile.querySelector('.my-meta')
  track.className='my-angles';tile.prepend(track)
+ const edge=document.createElement('span');edge.className='my-edge';edge.setAttribute('aria-hidden','true');const box=document.createElement('div');box.className='my-photo-box';track.replaceWith(box);box.append(track);tile.parentElement.append(edge)
  if(imgs.length===1){
   const detail=imgs[0].cloneNode()
   detail.removeAttribute('id');detail.alt='';detail.classList.add('my-closeup')
@@ -300,7 +245,6 @@ for(const tile of [...all('card'),...all('small')]){
   const slide=document.createElement('div')
   img.draggable=false;img.decoding='async';if(i)img.loading='lazy'
   slide.append(img);track.append(slide)
-  if(tile.closest('.my-piece')){const frame=wrapPhoto(img,Number(tile.parentNode.dataset.look));if(img.classList.contains('my-closeup'))frame.classList.add('my-closeup')}
  })
  meta.style.setProperty('--portion',100/imgs.length+'%')
  track.onscroll=()=>meta.style.setProperty('--shift',100*track.scrollLeft/(track.clientWidth||1)+'%')
@@ -525,7 +469,7 @@ document.addEventListener('click',e=>{
  if(!size){a.textContent='Select a size';return}
  const price=Number(one('price').dataset.cents)
  if(!Number.isFinite(price))return message('Price unavailable')
- cart.push({name:one('title').textContent,price,size,color,look:index,simulated:one('front').dataset.simulated==='true',src:one('front').src})
+ cart.push({name:one('title').textContent,price,size,color,look:index,src:one('front').src})
  render();if(active!==bag)show(bag);else cascade([one('items').lastElementChild]);return
  }
  message(({shipping:'Shipping rates and delivery times will be available before launch.',contact:'Customer service details will be available before launch.',information:'MYSTERA — Collection 01. Preview only.',checkout:cart.length?'Preview only. Checkout is not connected. No order has been placed.':'Your cart is empty.'})[key]||'Coming soon')
