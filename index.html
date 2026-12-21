@@ -1,4 +1,12 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYSTERA — home</title><link rel="stylesheet" href="layout.css"><link rel="stylesheet" href="motion.css"></head><body><div class="my-header">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYSTERA — home</title><link rel="stylesheet" href="layout.css"><link rel="stylesheet" href="motion.css"><style>html.my-home-entry .my-header{color:white}</style><script>(()=>{
+ const home=path=>/^\/(?:index\.html)?$/.test(path)
+ if(!home(location.pathname))return
+ const from=document.referrer && new URL(document.referrer)
+ if(performance.getEntriesByType('navigation')[0]?.type!=='reload' && from && from.origin===location.origin && !home(from.pathname))return
+ const root=document.documentElement
+ root.classList.add('my-home-entry')
+ document.addEventListener('DOMContentLoaded',()=>root.classList.remove('my-home-entry'),{once:true})
+})()</script></head><body><div class="my-header">
 <a class="my-menu" href="#menu">Menu</a>
 <a class="my-brand" href="index.html">Mystera</a>
 <a class="my-cart" href="#cart">Cart (0)</a>
