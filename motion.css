@@ -32,7 +32,7 @@
 .my-newsletter input[type=email]{flex:1;min-width:0;margin:0;width:auto;border:1px solid #111}
 .my-newsletter input[type=submit]{width:auto;margin:0;cursor:pointer;text-transform:uppercase}
 .my-newsletter .w-form-done{background:transparent;padding:2px;text-align:right}
-.my-newsletter .w-form-done:before{content:"✓";color:#19853a;font-size:20px;vertical-align:middle;margin-right:8px;font-weight:bold}
+
 .my-newsletter .w-form-done>div{display:inline}
 .my-signup,.my-signup-1{width:min(32vw,510px)}
 .my-notice{position:fixed;bottom:0;left:0;right:0;z-index:32;min-height:28vh;padding:12px 2vw 18px 11vw;background:rgba(65,63,63,.48);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font:clamp(13px,.85vw,17px)/1.25 Arial,sans-serif;text-transform:none;animation:arrive .5s var(--ease);display:flex;flex-direction:column;max-height:76dvh;overflow:auto}
@@ -53,8 +53,9 @@
 .my-viewer button:last-of-type{left:auto;right:1%}.my-viewer button:disabled{visibility:hidden}.my-viewer output{bottom:0;left:50%;transform:translateX(-50%)}
 @media(max-width:767px){.my-signup,.my-signup-1{width:100%}.my-notice{padding:15px}.my-notice p{max-width:none}.my-actions button{padding:7px;font-size:10px}.my-archive{grid-auto-columns:74vw;grid-template-rows:38vh 38vh}.my-row{gap:14px}.my-currency{max-width:100%}}
 .my-page .my-archive{grid-template-columns:31vw}
-.my-newsletter .w-form-done:before{content:none}
-.my-newsletter .w-form-done>div:before{content:"✓";color:#188443;font-size:20px;font-weight:bold;margin-right:8px}
+.my-newsletter .w-form-done:before,.my-newsletter .w-form-done>div:before{content:none}
+.my-newsletter .w-form-done,.my-newsletter .w-form-done:focus,.my-newsletter .w-form-done:focus-visible{border:0!important;outline:none!important;box-shadow:none!important}
+
 @media(max-width:767px){.my-page .my-archive{grid-template-columns:74vw}}
 .my-tone{position:relative;width:100%;flex:none;scroll-snap-align:start}
 .my-tone.magnified{width:160%;margin-left:-30%;margin-top:-35%}
