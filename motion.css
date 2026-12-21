@@ -222,8 +222,8 @@ html:has(.my-header){scrollbar-gutter:stable}
 }
 @media(max-width:767px){.my-piece{width:50%}.my-dots{width:82%}}
 @media(prefers-reduced-motion:no-preference){
- @keyframes myFocus{from{opacity:0;filter:blur(2px);translate:0 3px}to{opacity:1;filter:blur(0);translate:0 0}}
- @keyframes mySoft{from{opacity:.55}to{opacity:1}}
+ @keyframes myFocus{from{opacity:0;filter:blur(4px);translate:0 2px}to{opacity:1;filter:blur(0);translate:0 0}}
+ @keyframes mySoft{from{opacity:.45;filter:blur(3px)}to{opacity:1;filter:blur(0)}}
  .my-page :is(.my-link,.my-chart-toggle,.my-reach,.my-arrow,.my-currency,.my-actions button,.my-filter button,.my-units button,.my-submit,.my-send,.my-items button,.my-email,.my-field,.my-message){transition:color .2s,background-color .2s,opacity .2s,border-color .2s}
  .my-page :is(.my-submit,.my-actions button:not(:first-child)):hover{background:#222;color:white}
  .my-page :is(.my-send,.my-items button,.my-arrow,.my-link):hover{opacity:.72}
@@ -247,7 +247,37 @@ html:has(.my-header){scrollbar-gutter:stable}
 .my-piece:is(:hover,:focus-within,:active)>.my-edge{opacity:1}
 
 .my-piece{position:relative;isolation:isolate;padding-bottom:9px}
-.my-piece>.my-edge{inset:0 1px 3px}
+.my-piece>.my-edge{inset:0}
+.my-grid,.my-related{gap:0;align-items:stretch}
+.my-grid{align-content:flex-start}
+.my-grid>.my-piece,.my-related>.my-piece{margin:0;box-sizing:border-box}
 .my-related>.my-piece{flex:0 0 17%;width:17%}
 .my-related>.my-piece>.my-small{display:block;width:100%;min-width:0}
 @media(max-width:767px){.my-related>.my-piece{flex-basis:45%;width:45%}}
+
+/* Quiet transitions with a fixed header */
+.my-info .my-swatches a{pointer-events:auto;cursor:default;user-select:none}
+@media(hover:hover){.my-info .my-swatches a:hover::after{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ :root{--ease:cubic-bezier(.22,.68,.22,1)}
+ .my-page{animation:none}
+ .my-info .my-swatches a::after{transition:opacity .22s ease}
+ .my-page .my-panel,.my-page .my-bag{transition:opacity .34s ease,visibility 0s linear .34s,transform .46s var(--ease);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+ .my-page .my-panel.open,.my-page .my-bag.open{transition-delay:0s}
+ .my-page .my-bag:not(.open){transform:translateX(12px)}
+ .my-page .my-bag.open{transform:none}
+ .my-page .my-notice,.my-word,.my-label,.my-corner,.my-page .w-form-done,.my-page .w-form-fail,.my-info-dialog[open],.my-bag.open .my-buy{animation-duration:.46s}
+ .my-page .my-filter:not([hidden]),#size-chart:not([hidden]){animation:none}
+ .my-units button,.my-edge,.my-header a,.my-link{transition-duration:.24s}
+ .my-page .my-edge{transition:opacity .24s ease}
+ .my-stage,.my-enter img,.my-viewer[open]{animation:mySoft .5s var(--ease)}
+ .my-gallery img,.my-angles img,.my-archive img{transition:opacity .4s ease}
+ .my-cart,.my-menu,.my-link{text-decoration-color:transparent;transition:text-decoration-color .22s ease,color .25s ease,opacity .24s ease}
+ .my-header a:hover,.my-header.active .my-menu,.my-link:hover{text-decoration-color:currentColor}
+}
+@media(min-width:768px) and (prefers-reduced-motion:no-preference){
+ .my-detail{transition:padding-right .45s var(--ease)}
+ .my-detail .my-gallery{width:100%;transition:padding-left .45s var(--ease)}
+ .my-detail .my-stage,.my-detail .my-info{transition:width .45s var(--ease)}
+ .my-detail .my-title{transition:font-size .45s var(--ease),line-height .45s var(--ease)}
+}
