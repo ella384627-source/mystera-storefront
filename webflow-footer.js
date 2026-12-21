@@ -1,4 +1,9 @@
 (()=>{
+for(const parent of [document,document.documentElement,document.head,document.body]){
+ for(const node of Array.from(parent?.childNodes||[])){
+  if(node.nodeType===8 && /^\s*(?:This site was created (?:in|with) Webflow\b|Made in Webflow\b|Last Published\s*:)/i.test(node.nodeValue))node.remove()
+ }
+}
 const credit="\n    |\\__,|   (`\\\n  _.|o o  |_   ) )\n-(((---(((--------\nby @nullwrk on instagram\n"
 if(document.firstChild?.nodeValue!==credit)document.insertBefore(document.createComment(credit),document.firstChild)
 addEventListener('pageshow',e=>{if(!e.persisted||!document.querySelector('.my-page'))return;try{cart=JSON.parse(localStorage.getItem('mystera-bag')||'[]')}catch{}show(null);render();currenciesOnReturn()})
