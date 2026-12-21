@@ -92,7 +92,7 @@ function render(){
   copy.style.whiteSpace='pre-line'
   copy.textContent=[item.name,money(item.price),item.color+' / '+item.size,''].join('\n')
   remove.textContent='Remove'
-  remove.onclick=e=>{e.stopPropagation();cart.splice(i,1);render()}
+  remove.onclick=e=>{e.stopPropagation();softenExit(row,()=>{const at=cart.indexOf(item);if(at>=0)cart.splice(at,1);render()})}
   copy.append(remove);row.append(photo,copy);items.append(row)
  })
  one('cart').textContent='Cart ('+cart.length+')'
@@ -127,7 +127,7 @@ function message(msg){
  dlg.className='my-info-dialog'
  dlg.textContent=msg
  close.textContent='Close';close.style.cssText='display:block;margin-top:24px;cursor:pointer'
- close.onclick=()=>dlg.close();dlg.onclose=()=>dlg.remove()
+ close.onclick=()=>softenExit(dlg,()=>dlg.close());dlg.onclose=()=>dlg.remove()
  dlg.append(close);document.body.append(dlg);dlg.showModal()
 }
 const categories=[null,[0,1,4],[3,5],[7],[],[2,6],[6]]
@@ -155,14 +155,42 @@ function makePiece(link,i){
  return box
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-function cascade(nodes,delay=32){
+const disclosures=new WeakMap()
+function reveal(node,trigger){
+ const open=trigger.getAttribute('aria-expanded')!=='true'
+ const prev=disclosures.get(node)
+ const start=node.getBoundingClientRect().height
+ const opacity=node.hidden?0:getComputedStyle(node).opacity
+ prev?.cancel()
+ trigger.setAttribute('aria-expanded',String(open))
+ node.hidden=false
+ const finish=()=>{
+  node.hidden=!open
+  node.style.removeProperty('overflow')
+  disclosures.delete(node)
+  if(open&&node.id==='size-chart'&&node.getBoundingClientRect().bottom>innerHeight-(innerWidth<=767?130:0))node.scrollIntoView({block:'nearest',behavior:smooth})
+ }
+ if(reduced.matches)return finish()
+ const full=node.getBoundingClientRect().height
+ node.style.overflow='hidden'
+ const anim=node.animate([{height:start+'px',opacity,filter:open?'blur(3px)':'blur(0)'},{height:(open?full:0)+'px',opacity:open?1:0,filter:open?'blur(0)':'blur(3px)'}],{duration:open?380:265,easing:'cubic-bezier(.25,.65,.25,1)'})
+ disclosures.set(node,anim)
+ anim.onfinish=()=>{if(disclosures.get(node)===anim)finish()}
+}
+function softenExit(node,done){
+ if(reduced.matches)return done()
+ if(node.dataset.exiting)return
+ node.dataset.exiting='true'
+ node.animate([{opacity:1,filter:'blur(0)'},{opacity:0,filter:'blur(3px)'}],{duration:210,easing:'ease-in',fill:'forwards'}).finished.then(done)
+}
+function cascade(nodes,delay=26){
  if(reduced.matches)return
  let n=0
  for(const el of nodes){
   if(el.hidden)continue
   const r=el.getBoundingClientRect()
   if(r.bottom<0||r.top>innerHeight||r.left>innerWidth||!r.width)continue
-  el.animate([{opacity:0,filter:'blur(1.6px)',translate:'0 3px'},{opacity:1,filter:'blur(0)',translate:'0 0'}],{duration:285,delay:Math.min(n++,6)*delay,easing:'cubic-bezier(.22,.65,.25,1)',fill:'backwards'})
+  el.animate([{opacity:0,filter:'blur(3.5px)',translate:'0 2px'},{opacity:1,filter:'blur(0)',translate:'0 0'}],{duration:445,delay:Math.min(n++,5)*delay,easing:'cubic-bezier(.22,.65,.25,1)',fill:'backwards'})
  }
 }
 const grid=one('grid')
@@ -197,7 +225,7 @@ if(grid){
  }
  options.onchange=e=>apply(e.target===shade)
  toggle.setAttribute('aria-expanded','false')
- toggle.onclick=e=>{e.stopPropagation();e.preventDefault();options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden))}
+ toggle.onclick=e=>{e.stopPropagation();e.preventDefault();reveal(options,toggle)}
  apply()
 }
 const railCards=all('small')
@@ -218,7 +246,7 @@ if(card&&one('detail')){
  one('note').textContent='Colour: '+color
  const colours=[color,color==='Black'?'Cream':'Black']
  ;[one('cream'),one('black')].forEach((swatch,i)=>{
-  swatch.removeAttribute('href');swatch.setAttribute('role','img');swatch.setAttribute('aria-label',colours[i]);swatch.textContent=colours[i];swatch.style.backgroundColor=palette[colours[i]]
+  swatch.onclick=e=>{e.preventDefault();e.stopPropagation()};swatch.removeAttribute('href');swatch.setAttribute('role','img');swatch.setAttribute('aria-label',colours[i]);swatch.textContent=colours[i];swatch.style.backgroundColor=palette[colours[i]]
  })
  for(const img of document.querySelectorAll('.my-detail img')){
   const frame=document.createElement('div');frame.className='my-tone'
@@ -312,8 +340,7 @@ function mountChart(){
  trigger.setAttribute('aria-expanded','false')
  trigger.onclick=e=>{
   e.preventDefault();e.stopPropagation()
-  chart.hidden=!chart.hidden;trigger.setAttribute('aria-expanded',String(!chart.hidden))
-  if(!chart.hidden&&chart.getBoundingClientRect().bottom>innerHeight-(innerWidth<=767?130:0))chart.scrollIntoView({block:'nearest',behavior:smooth})
+  reveal(chart,trigger)
  }
  trigger.onkeydown=e=>{if(e.key===' '){e.preventDefault();trigger.click()}}
  const table=chart.querySelector('table'),buttons=chart.querySelectorAll('button')
@@ -376,7 +403,7 @@ function notice(){
    if(choice==='reject')localStorage.removeItem('my-currency')
    else localStorage.setItem('my-currency',currency)
   }catch{}
-  if(reduced.matches)bar.remove();else bar.animate([{opacity:1},{opacity:0,translate:'0 3px'}],{duration:145,fill:'forwards'}).finished.then(()=>bar.remove())
+  softenExit(bar,()=>bar.remove())
  }
  one('page').append(bar)
 }
@@ -423,7 +450,7 @@ if(archive){
    prev.disabled=current===0;next.disabled=current===photos.length-1
   }
   function go(i,behavior=smooth){strip.scrollTo({left:i*strip.clientWidth,behavior})}
-  close.onclick=()=>dialog.close()
+  close.onclick=()=>softenExit(dialog,()=>dialog.close())
   prev.onclick=()=>go(current-1);next.onclick=()=>go(current+1)
   dialog.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(current+(e.key==='ArrowLeft'?-1:1))}}
   strip.onscroll=update
@@ -450,7 +477,7 @@ document.addEventListener('click',e=>{
  if(active)show(null)
  if(!preview&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&a.origin===location.origin&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  e.preventDefault()
- one('page').animate([{opacity:1},{opacity:0}],{duration:95,easing:'cubic-bezier(.45,0,.18,1)',fill:'forwards'}).finished.then(()=>location.assign(a.href))
+ one('page').animate([{opacity:1},{opacity:0}],{duration:165,easing:'ease-in-out',fill:'forwards'}).finished.then(()=>location.assign(a.href))
  }
  return
 }
