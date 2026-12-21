@@ -158,13 +158,7 @@ html:has(.my-header){scrollbar-gutter:stable}
 .my-photo-box+.my-meta:before{content:"";position:absolute;left:0;top:0;height:2px;width:var(--portion);background:#888;transform:translateX(var(--shift,0%))}
 .my-arrow,.my-pair{display:none}
 .my-stage{flex:none;width:56vw}
-@media(min-width:768px){
- body.shopping .my-detail{padding-right:max(24vw,330px)}
- body.shopping .my-stage{width:47%}
- body.shopping .my-gallery{width:100%;padding-left:5vw}
- body.shopping .my-info{width:49%;min-width:196px}
- body.shopping .my-title{font-size:clamp(22px,2.6vw,54px);line-height:1.08}
-}
+
 @media(max-width:767px){
  .my-small{flex-basis:45%}.my-stage{position:relative;width:100%}
  .my-stage .my-arrow{display:block;position:absolute;top:48%;left:0;font:26px Arial;padding:10px 16px;border:0;cursor:pointer}
@@ -275,9 +269,67 @@ html:has(.my-header){scrollbar-gutter:stable}
  .my-cart,.my-menu,.my-link{text-decoration-color:transparent;transition:text-decoration-color .22s ease,color .25s ease,opacity .24s ease}
  .my-header a:hover,.my-header.active .my-menu,.my-link:hover{text-decoration-color:currentColor}
 }
-@media(min-width:768px) and (prefers-reduced-motion:no-preference){
- .my-detail{transition:padding-right .45s var(--ease)}
- .my-detail .my-gallery{width:100%;transition:padding-left .45s var(--ease)}
- .my-detail .my-stage,.my-detail .my-info{transition:width .45s var(--ease)}
- .my-detail .my-title{transition:font-size .45s var(--ease),line-height .45s var(--ease)}
+
+.my-detail .my-stage{animation:none}
+.my-detail .my-front,.my-detail .my-thumbs img,.my-items article img{aspect-ratio:4/5;object-fit:contain}
+.my-items{overflow-anchor:none}
+.my-items article{min-height:0}
+.my-items article[INERT]{pointer-events:none}
+@media(min-width:768px){
+ .my-detail{--drawer:max(24vw,330px)}
+ body.shopping .my-detail .my-info{transform:translateX(calc(-1 * var(--drawer)))}
+ body.shopping .my-stage{transform:translateX(calc(-.5 * var(--drawer)))}
+ .my-detail .my-info{z-index:2}
 }
+@media(min-width:768px) and (max-width:1250px){
+ body.shopping .my-stage{opacity:.12}
+}
+@media(prefers-reduced-motion:no-preference){
+ .my-detail:not(.ready){animation:myWait 1.6s step-end}
+ @keyframes myWait{from{opacity:0}to{opacity:1}}
+ .my-bag.open .my-buy{animation:none}
+ .my-detail .my-stage,.my-detail .my-info{transition:transform .48s cubic-bezier(.25,.68,.24,1),opacity .36s ease}
+ .my-page .my-panel,.my-page .my-bag{transition:opacity .32s ease,visibility 0s linear .32s,transform .4s var(--ease)}
+ .my-page .my-panel.open,.my-page .my-bag.open{transition-delay:0s}
+ .my-page .my-bag:not(.open){transform:translateX(6px)}
+ .my-bag:not(.open) .my-pair{visibility:inherit}
+ .my-page .my-panel>.my-categories,.my-page .my-panel>.my-center,.my-page .my-panel>.my-help{transition:filter .34s ease,opacity .34s ease}
+ .my-panel:not(.open)>div{filter:blur(3px);opacity:0}
+}
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.25s;animation-timing-function:ease-in-out}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
+
+.my-filter-anchor{position:relative;width:fit-content;z-index:30}
+.my-filter-anchor>a{position:relative;z-index:1;height:24px;display:flex;align-items:center;gap:8px;text-decoration:none!important}
+.my-filter-anchor>a:after{content:"+";font-size:14px}
+.my-filter-anchor>a:after{transition:transform .32s var(--ease)}
+.my-filter-anchor>a[aria-expanded=true]:after{transform:rotate(180deg);content:"−"}
+#shop-filters{display:block;position:absolute;left:-12px;top:-10px;width:min(296px,calc(100vw - 28px));max-height:min(72dvh,calc(100dvh - 100px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:rgba(255,255,255,.92);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border:1px solid #d7d7d7;padding:0;opacity:0;visibility:hidden;pointer-events:none;clip-path:inset(0 78% 93% 0);transition:opacity .21s ease,clip-path .32s var(--ease),visibility 0s linear .32s}
+.my-filter-anchor>a[aria-expanded=true]+#shop-filters{opacity:1;visibility:visible;pointer-events:auto;clip-path:inset(0);transition:opacity .22s ease,clip-path .4s var(--ease),visibility 0s}
+#shop-filters .my-filter-body{display:block;padding:0 16px 12px}
+.my-filter-top,.my-filter-end{display:flex;align-items:center;justify-content:space-between}
+.my-filter-top{position:relative;min-height:42px}
+.my-filter-top{justify-content:flex-end}
+#shop-filters fieldset{border:0;border-top:1px solid #ddd;padding:12px 0 10px;margin:0;min-width:0}
+#shop-filters legend{float:left;width:100%;font:10px/14px Arial;color:#656565;letter-spacing:.055em;margin:0 0 5px;padding:0}
+#shop-filters .my-choices{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#shop-filters button{display:flex;align-items:center;gap:8px;min-height:26px;text-align:left;font:10px/1.25 Arial;text-transform:uppercase;color:#444;background:none;padding:3px 0;text-decoration:none;transition:color .22s,opacity .22s}
+
+#shop-filters .reset{text-decoration:underline;text-underline-offset:3px;color:#555}
+#shop-filters button[aria-pressed=true],#shop-filters button:hover{color:black}
+.my-choices button:before{content:"";width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid #888;background:var(--chip,transparent);transition:background-color .22s,border-color .22s,outline-color .22s;outline:1px solid transparent;outline-offset:2px}
+.my-choices button[aria-pressed=true]:before{background:var(--chip,#171717);border-color:transparent;outline-color:#222}
+.my-choices button:hover:before{border-color:#222}
+#shop-filters .my-filter-end{border-top:1px solid #ddd;padding-top:11px;color:#555;font-size:10px}
+#shop-filters .my-results{padding:7px 14px;background:#222;color:white;transition:background-color .24s}
+#shop-filters .my-results:hover{background:black;color:white}
+@media(max-width:767px){#shop-filters button{min-height:32px}#shop-filters{left:-8px}}
+@media(prefers-reduced-motion:no-preference){
+ #shop-filters:not([inert]) fieldset,#shop-filters:not([inert]) .my-filter-end{animation:myFocus .38s var(--ease) backwards}
+ #shop-filters:not([inert]) fieldset:nth-of-type(2){animation-delay:55ms}
+ #shop-filters:not([inert]) fieldset:nth-of-type(3){animation-delay:95ms}
+ #shop-filters:not([inert]) .my-filter-end{animation-delay:125ms}
+}
+::selection{background:transparent;color:#0047ff;text-shadow:none}
