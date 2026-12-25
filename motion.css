@@ -7,6 +7,7 @@
 .my-panel.open,.my-bag.open{visibility:visible;opacity:1;transform:none}
 .my-header{pointer-events:none}.my-header a{pointer-events:auto;color:inherit!important}
 .my-header.light{color:white;}
+.my-header.light .my-cart[aria-expanded=true]{color:#111!important}
 .my-header.active .my-menu,.my-link:hover,.my-header a:hover{text-decoration:underline;text-underline-offset:3px}
 .my-photo,.my-frame,.my-add,.my-size,.my-buy{transition:opacity .5s var(--ease),background .35s,color .35s}
 .my-size.selected,.my-size:hover{color:white;background:#222}
@@ -324,8 +325,6 @@ html:has(.my-header){scrollbar-gutter:stable}
 .my-choices button[aria-pressed=true]:before{background:var(--chip,#171717);border-color:#222}
 .my-choices button:hover:before{border-color:#222}
 #shop-filters .my-filter-end{border-top:0;padding-top:11px;color:#555;font-size:10px}
-#shop-filters .my-results{padding:7px 14px;background:#222;color:white;transition:background-color .24s}
-#shop-filters .my-results:hover{background:black;color:white}
 @media(max-width:767px){#shop-filters button{min-height:32px}#shop-filters{left:-8px}}
 @media(prefers-reduced-motion:no-preference){
  #shop-filters:not([inert]) fieldset,#shop-filters:not([inert]) .my-filter-end{animation:myFocus .38s var(--ease) backwards}
