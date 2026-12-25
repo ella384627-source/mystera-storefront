@@ -534,8 +534,58 @@ if(one('thumbs')){
  for(const event of ['scroll','resize','load'])addEventListener(event,focusPhoto,{passive:true})
  focusPhoto()
 }
-const archive=one('archive')
-if(archive){
+const collections=all('archive')
+const toggles=all('collection-toggle')
+collections.forEach((archive,index)=>{
+ const toggle=toggles[index]
+ if(toggle){
+  archive.id='collection-'+index
+  archive.setAttribute('aria-label',toggle.textContent.trim())
+  archive.setAttribute('role','region')
+  toggle.setAttribute('aria-controls',archive.id)
+  toggle.setAttribute('role','button')
+  toggle.setAttribute('aria-expanded','false')
+  archive.inert=true
+  archive.hidden=index!==0
+  toggle.onclick=e=>{
+   e.preventDefault();e.stopPropagation()
+   const open=toggle.getAttribute('aria-expanded')!=='true'
+   const selected=open?index:0
+   collections.forEach((node,i)=>{
+    const visible=open&&i===index
+    toggles[i]?.setAttribute('aria-expanded',String(visible))
+    node.hidden=i!==selected
+    node.inert=!visible
+    node.classList.toggle('is-shown',visible)
+   })
+   if(open){archive.scrollLeft=0;cascade(photos,25)}
+  }
+  toggle.onkeydown=e=>{if(e.key===' '){e.preventDefault();toggle.click()}}
+  archive.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){toggle.click();toggle.focus({preventScroll:true})}
+   if(['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault()
+    const step=photos[2]?photos[2].offsetLeft-photos[0].offsetLeft:archive.clientWidth
+    archive.scrollBy({left:e.key==='ArrowLeft'?-step:step,behavior:smooth})
+   }
+  })
+ }else archive.classList.add('is-shown')
+ let drag=null
+ archive.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'||e.button!==0)return
+  drag={x:e.clientX,left:archive.scrollLeft}
+ })
+ archive.addEventListener('pointermove',e=>{
+  if(!drag||!e.buttons)return
+  const dx=e.clientX-drag.x
+  if(!drag.moved&&Math.abs(dx)<5)return
+  if(!drag.moved){archive.setPointerCapture(e.pointerId);archive.classList.add('dragging');drag.moved=true}
+  archive.scrollLeft=drag.left-dx
+ })
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])archive.addEventListener(event,()=>{
+  drag=null;archive.classList.remove('dragging')
+ })
+
  const photos=Array.from(archive.querySelectorAll('img'))
  archive.addEventListener('wheel',e=>{
   if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||e.ctrlKey)return
@@ -573,11 +623,11 @@ if(archive){
   dialog.showModal();resize();update()
  }
  photos.forEach((photo,i)=>{
-  photo.tabIndex=0;photo.setAttribute('role','button')
+  photo.draggable=false;photo.tabIndex=0;photo.setAttribute('role','button')
   photo.onclick=()=>openPhoto(i)
   photo.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();openPhoto(i)}}
  })
-}
+})
 document.addEventListener('click',e=>{
  const a=e.target.closest('a'),url=a?.getAttribute('href')||''
  if(!a){if(active===panel)show(null);return}
