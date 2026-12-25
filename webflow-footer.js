@@ -140,7 +140,7 @@ function syncBag(){
 render()
 function tint(){
  const media=all('enter')
- header.classList.toggle('light',!active&&media.some(el=>{let r=el.getBoundingClientRect();return r.top<=25&&r.bottom>25}))
+ header.classList.toggle('light',active!==panel&&media.some(el=>{let r=el.getBoundingClientRect();return r.top<=25&&r.bottom>25}))
 }
 function show(el){
  if(el===bag)fitTotals()
